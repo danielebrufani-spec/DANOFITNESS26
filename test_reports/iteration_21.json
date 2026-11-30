@@ -1,0 +1,30 @@
+{
+  "summary": "Tested the 'Pranzo di Natale 2027' feature from start to finish. Backend quick regression passed 8/8 (pytest). The frontend client flow, mobile 390x844, passed: flyer popup in the queue, 'Più tardi' / 'Non posso venire' / 'Leggi tutto e prenota', detail modal (programme, Trattoria da Elide €40, menu button, deadline 12 dicembre), 'Prenota il tuo posto!' form (stepper min 1 / max 10, name inputs grow and shrink with coperti, first name prefilled with the user's name), empty-name validation error, success box and summary, edit with prefilled form, cancel, no popup after reload while a booking exists, banner opens the modal, and after 'Non posso venire' the popup stays away after reload. The admin flow also passed: no popup or banner in Home, Altro -> PRANZO NATALE -> /natale, totals (0/0, then 2 coperti / 1 prenotazione), card with participant names and WhatsApp button, 'non vengono' section, copy button (clipboard text checked), back button. One test blocker found and fixed: the data-testid props were not rendered in the DOM by react-native-web 0.21; I switched them to testID in the Natale files.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "NataleEvento.tsx / natale.tsx", "issue": "Elements used the prop 'data-testid', which react-native-web 0.21 drops, so it never reached the DOM. FIXED by replacing it with testID, which RNW renders as data-testid. Many other files have the same problem (shop.tsx, premi.tsx, eventi.tsx, alimentazione.tsx, VincitoriMesePopup, QuotaDaSaldarePopup, StreakBanner, etc.).", "selector": "[data-testid^=natale-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "NataleEventoModal", "issues": ["The 'PRENOTAZIONE CONFERMATA' success box stays visible while the user is editing again with Modifica, which is confusing (setSuccesso(false) is not called when the edit form opens).", "The home banner always says 'Tocca per leggere e prenotare' even when the client has already booked or said they are not coming. Consider changing the text based on the user's status (e.g. 'Sei prenotato: 2 coperti')."]},
+      {"screen": "Admin /natale", "issues": ["'COPIA LISTA' gives no feedback (toast/alert) after copying.", "The copied text says '1 prenotazioni' (wrong plural when there is a single booking)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_natale_pranzo.py", "/app/test_reports/pytest/natale.xml"],
+  "action_items": [
+    "Optional UX: hide the natale-success box when Modifica is pressed; make the banner text depend on the booking status; add a 'Copiato!' confirmation in admin; fix the singular/plural in the copied text",
+    "Optional: show the user an error message instead of swallowing it silently (catch {}) in annulla() and nonPartecipo(): if the API fails, the popup closes anyway and the user thinks it worked"
+  ],
+  "critical_code_review_comments": [
+    "NataleEventoPopup.nonPartecipo: if the POST fails, the error is ignored and the popup closes; it will come back at the next app open (it does no harm, but there is no feedback).",
+    "NataleEventoModal.annulla: catch {} with no error message.",
+    "The project generally uses the data-testid prop on RN components, which react-native-web does not render; use testID."
+  ],
+  "updated_files": ["/app/frontend/src/components/NataleEvento.tsx (data-testid -> testID)", "/app/frontend/app/(tabs)/natale.tsx (data-testid -> testID)", "/app/backend/tests/test_natale_pranzo.py (new)"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "None. Test bookings were made only for testclient_kpi (user_id 69f4b5d6e03695479f1354f3). At the end its natale_pranzo document was deleted by user_id, leaving no booking and no non_partecipo. No other user's data was touched (the collection had no other documents).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The client Home popup queue order varies: close it with 'OK, visto!', 'Ricordamelo dopo' (certificato medico), 'HO CAPITO', 'PROVVEDO APPENA PASSO'. Admin Home also shows the 'RICHIESTE IN ATTESA' popup, closed with 'Più tardi' (exact). After changing data-testid to testID a 'sudo supervisorctl restart frontend' plus ~50s wait was needed (stale metro bundle). Admin card selector: [data-testid=altro-card-natale]."
+}

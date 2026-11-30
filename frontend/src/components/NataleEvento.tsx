@@ -82,7 +82,7 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={s.overlay}>
-        <View style={s.card} data-testid="natale-evento-modal">
+        <View style={s.card} testID="natale-evento-modal">
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
             <Image source={{ uri: NATALE_FLYER_URL }} style={s.flyerSmall} resizeMode="cover" />
             <Text style={s.titolo}>🎄 NATALE 2027: BATTUTI TUTTI SUL TEMPO! 🎅🚀</Text>
@@ -103,7 +103,7 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
               <Text style={s.doveTitolo}>🍽️ DOVE SI PRANZA?</Text>
               <Text style={s.doveNome}>Trattoria da Elide</Text>
               <Text style={s.dovePrezzo}>€40 tutto compreso 🍷</Text>
-              <TouchableOpacity style={s.menuBtn} onPress={apriMenu} data-testid="natale-menu-btn">
+              <TouchableOpacity style={s.menuBtn} onPress={apriMenu} testID="natale-menu-btn">
                 <Text style={s.menuBtnText}>📖 SFOGLIA IL MENU</Text>
               </TouchableOpacity>
             </View>
@@ -116,22 +116,22 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
             )}
 
             {successo && (
-              <View style={s.successBox} data-testid="natale-success">
+              <View style={s.successBox} testID="natale-success">
                 <Text style={s.successText}>🎉 PRENOTAZIONE CONFERMATA! 🎉{'\n'}Ci vediamo il 27 dicembre... anzi, a Natale 2027! 🎅</Text>
               </View>
             )}
 
             {pren && !formVisibile && (
-              <View style={s.riepilogoBox} data-testid="natale-riepilogo">
+              <View style={s.riepilogoBox} testID="natale-riepilogo">
                 <Text style={s.riepilogoTitolo}>✅ LA TUA PRENOTAZIONE</Text>
                 <Text style={s.riepilogoRiga}>Coperti: <Text style={s.bold}>{pren.coperti}</Text></Text>
                 <Text style={s.riepilogoRiga}>Partecipanti: {pren.nomi.join(', ')}</Text>
                 {!chiuso && (
                   <View style={s.riepilogoBtns}>
-                    <TouchableOpacity style={s.modificaBtn} onPress={() => setFormVisibile(true)} data-testid="natale-modifica-btn">
+                    <TouchableOpacity style={s.modificaBtn} onPress={() => { setSuccesso(false); setFormVisibile(true); }} testID="natale-modifica-btn">
                       <Text style={s.modificaBtnText}>✏️ Modifica</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={s.annullaBtn} onPress={annulla} disabled={saving} data-testid="natale-annulla-btn">
+                    <TouchableOpacity style={s.annullaBtn} onPress={annulla} disabled={saving} testID="natale-annulla-btn">
                       <Text style={s.annullaBtnText}>Annulla prenotazione</Text>
                     </TouchableOpacity>
                   </View>
@@ -140,20 +140,20 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
             )}
 
             {!pren && !formVisibile && !chiuso && (
-              <TouchableOpacity style={s.prenotaBtn} onPress={() => setFormVisibile(true)} data-testid="natale-apri-form-btn">
+              <TouchableOpacity style={s.prenotaBtn} onPress={() => setFormVisibile(true)} testID="natale-apri-form-btn">
                 <Text style={s.prenotaBtnText}>🎄 PRENOTA IL TUO POSTO! 🎄</Text>
               </TouchableOpacity>
             )}
 
             {formVisibile && !chiuso && (
-              <View style={s.form} data-testid="natale-form">
+              <View style={s.form} testID="natale-form">
                 <Text style={s.formLabel}>Quanti coperti?</Text>
                 <View style={s.stepper}>
-                  <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(-1)} data-testid="natale-coperti-meno">
+                  <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(-1)} testID="natale-coperti-meno">
                     <Text style={s.stepBtnText}>−</Text>
                   </TouchableOpacity>
-                  <Text style={s.stepValore} data-testid="natale-coperti-valore">{coperti}</Text>
-                  <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(1)} data-testid="natale-coperti-piu">
+                  <Text style={s.stepValore} testID="natale-coperti-valore">{coperti}</Text>
+                  <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(1)} testID="natale-coperti-piu">
                     <Text style={s.stepBtnText}>+</Text>
                   </TouchableOpacity>
                 </View>
@@ -166,17 +166,17 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
                     placeholderTextColor="#777"
                     value={n}
                     onChangeText={(t) => setNomi((prev) => prev.map((x, j) => (j === i ? t : x)))}
-                    data-testid={`natale-nome-${i}`}
+                    testID={`natale-nome-${i}`}
                   />
                 ))}
-                {!!errore && <Text style={s.errore} data-testid="natale-errore">{errore}</Text>}
-                <TouchableOpacity style={s.confermaBtn} onPress={prenota} disabled={saving} data-testid="natale-conferma-btn">
+                {!!errore && <Text style={s.errore} testID="natale-errore">{errore}</Text>}
+                <TouchableOpacity style={s.confermaBtn} onPress={prenota} disabled={saving} testID="natale-conferma-btn">
                   {saving ? <ActivityIndicator color="#FFF" /> : <Text style={s.confermaBtnText}>🎅 CONFERMA PRENOTAZIONE</Text>}
                 </TouchableOpacity>
               </View>
             )}
           </ScrollView>
-          <TouchableOpacity style={s.chiudiBtn} onPress={onClose} data-testid="natale-chiudi-btn">
+          <TouchableOpacity style={s.chiudiBtn} onPress={onClose} testID="natale-chiudi-btn">
             <Text style={s.chiudiBtnText}>CHIUDI</Text>
           </TouchableOpacity>
         </View>
@@ -216,16 +216,16 @@ export const NataleEventoPopup: React.FC = () => {
       {visible && (
         <Modal visible transparent animationType="fade" onRequestClose={chiudi}>
           <View style={s.overlay}>
-            <View style={s.flyerCard} data-testid="natale-popup">
+            <View style={s.flyerCard} testID="natale-popup">
               <Image source={{ uri: NATALE_FLYER_URL }} style={s.flyer} resizeMode="contain" />
-              <TouchableOpacity style={s.prenotaBtn} onPress={apriDettaglio} data-testid="natale-popup-scopri-btn">
+              <TouchableOpacity style={s.prenotaBtn} onPress={apriDettaglio} testID="natale-popup-scopri-btn">
                 <Text style={s.prenotaBtnText}>🎄 LEGGI TUTTO E PRENOTA! 🎄</Text>
               </TouchableOpacity>
               <View style={s.popupRow}>
-                <TouchableOpacity style={s.piuTardiBtn} onPress={chiudi} data-testid="natale-popup-dopo-btn">
+                <TouchableOpacity style={s.piuTardiBtn} onPress={chiudi} testID="natale-popup-dopo-btn">
                   <Text style={s.piuTardiText}>Più tardi</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={s.noBtn} onPress={nonPartecipo} data-testid="natale-popup-no-btn">
+                <TouchableOpacity style={s.noBtn} onPress={nonPartecipo} testID="natale-popup-no-btn">
                   <Text style={s.noText}>😢 Non posso venire</Text>
                 </TouchableOpacity>
               </View>
@@ -241,25 +241,33 @@ export const NataleEventoPopup: React.FC = () => {
 export const NataleBanner: React.FC = () => {
   const [dettaglio, setDettaglio] = useState(false);
   const [mostra, setMostra] = useState(false);
+  const [statoBanner, setStatoBanner] = useState<Stato | null>(null);
 
-  useEffect(() => {
+  const aggiorna = useCallback(() => {
     apiService.getNataleMia()
-      .then((r) => setMostra(!r.data.evento_passato))
+      .then((r) => { setStatoBanner(r.data); setMostra(!r.data.evento_passato); })
       .catch(() => {});
   }, []);
 
+  useEffect(() => { aggiorna(); }, [aggiorna]);
+
   if (!mostra) return null;
+  const sub = statoBanner?.prenotazione
+    ? `✅ Sei prenotato: ${statoBanner.prenotazione.coperti} ${statoBanner.prenotazione.coperti === 1 ? 'coperto' : 'coperti'} · Tocca per dettagli`
+    : statoBanner?.non_partecipo
+      ? 'Hai detto che non vieni... 😢 Tocca se ci ripensi!'
+      : 'Domenica 27/12 · Trattoria da Elide · Tocca per leggere e prenotare 🎅';
   return (
     <>
-      <TouchableOpacity style={s.banner} onPress={() => setDettaglio(true)} data-testid="natale-banner">
+      <TouchableOpacity style={s.banner} onPress={() => setDettaglio(true)} testID="natale-banner">
         <Text style={s.bannerEmoji}>🎄</Text>
         <View style={{ flex: 1 }}>
           <Text style={s.bannerTitolo}>PRANZO DI NATALE 2027!</Text>
-          <Text style={s.bannerSub}>Domenica 27/12 · Trattoria da Elide · Tocca per leggere e prenotare 🎅</Text>
+          <Text style={s.bannerSub}>{sub}</Text>
         </View>
         <Text style={s.bannerEmoji}>🎁</Text>
       </TouchableOpacity>
-      <NataleEventoModal visible={dettaglio} onClose={() => setDettaglio(false)} />
+      <NataleEventoModal visible={dettaglio} onClose={() => { setDettaglio(false); aggiorna(); }} />
     </>
   );
 };

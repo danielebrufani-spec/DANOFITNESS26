@@ -33,11 +33,18 @@ export default function NataleAdminScreen() {
 
   const onRefresh = async () => { setRefreshing(true); await carica(); setRefreshing(false); };
 
+  const [copiato, setCopiato] = useState(false);
+
   const copiaLista = () => {
     if (!lista || Platform.OS !== 'web') return;
     const righe = lista.prenotazioni.map((p) => `${p.nome} ${p.cognome} — ${p.coperti} coperti: ${p.nomi.join(', ')}`);
-    const testo = `🎄 PRANZO NATALE 2027 — Trattoria da Elide\nTotale: ${lista.totale_coperti} coperti (${lista.totale_prenotazioni} prenotazioni)\n\n${righe.join('\n')}`;
-    try { navigator.clipboard.writeText(testo); } catch {}
+    const pl = lista.totale_prenotazioni === 1 ? 'prenotazione' : 'prenotazioni';
+    const testo = `🎄 PRANZO NATALE 2027 — Trattoria da Elide\nTotale: ${lista.totale_coperti} coperti (${lista.totale_prenotazioni} ${pl})\n\n${righe.join('\n')}`;
+    try {
+      navigator.clipboard.writeText(testo);
+      setCopiato(true);
+      setTimeout(() => setCopiato(false), 2500);
+    } catch {}
   };
 
   if (!isAdmin) return null;
@@ -45,7 +52,7 @@ export default function NataleAdminScreen() {
   return (
     <SafeAreaView style={st.container}>
       <View style={st.header}>
-        <TouchableOpacity onPress={() => router.back()} data-testid="natale-admin-back">
+        <TouchableOpacity onPress={() => router.back()} testID="natale-admin-back">
           <Ionicons name="arrow-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <Text style={st.headerTitle}>🎄 PRANZO NATALE 2027</Text>
@@ -55,7 +62,7 @@ export default function NataleAdminScreen() {
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFD700" />}
       >
-        <View style={st.totali} data-testid="natale-admin-totali">
+        <View style={st.totali} testID="natale-admin-totali">
           <View style={st.totaleBox}>
             <Text style={st.totaleNum}>{lista?.totale_coperti ?? '—'}</Text>
             <Text style={st.totaleLabel}>COPERTI TOTALI</Text>
@@ -68,14 +75,14 @@ export default function NataleAdminScreen() {
         <Text style={st.info}>🍽️ Trattoria da Elide · €40 a persona · scadenza 12/12{lista?.chiuso ? ' · 🔒 CHIUSE' : ''}</Text>
 
         {Platform.OS === 'web' && (
-          <TouchableOpacity style={st.copiaBtn} onPress={copiaLista} data-testid="natale-admin-copia">
-            <Ionicons name="copy-outline" size={16} color="#0E1512" />
-            <Text style={st.copiaBtnText}>COPIA LISTA PER IL RISTORANTE</Text>
+          <TouchableOpacity style={st.copiaBtn} onPress={copiaLista} testID="natale-admin-copia">
+            <Ionicons name={copiato ? 'checkmark-circle' : 'copy-outline'} size={16} color="#0E1512" />
+            <Text style={st.copiaBtnText}>{copiato ? '✅ COPIATA!' : 'COPIA LISTA PER IL RISTORANTE'}</Text>
           </TouchableOpacity>
         )}
 
         {lista?.prenotazioni.map((p, i) => (
-          <View key={i} style={st.card} data-testid={`natale-admin-card-${i}`}>
+          <View key={i} style={st.card} testID={`natale-admin-card-${i}`}>
             <View style={st.cardHeader}>
               <Text style={st.cardNome}>{p.nome} {p.cognome}{p.soprannome ? ` "${p.soprannome}"` : ''}</Text>
               <View style={st.copertiPill}>
@@ -86,7 +93,7 @@ export default function NataleAdminScreen() {
             <View style={st.cardFooter}>
               <Text style={st.cardData}>agg. {p.updated_at}</Text>
               {!!p.telefono && Platform.OS === 'web' && (
-                <TouchableOpacity onPress={() => openWhatsApp(p.telefono!)} data-testid={`natale-admin-wa-${i}`}>
+                <TouchableOpacity onPress={() => openWhatsApp(p.telefono!)} testID={`natale-admin-wa-${i}`}>
                   <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
                 </TouchableOpacity>
               )}

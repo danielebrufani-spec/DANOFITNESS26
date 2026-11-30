@@ -1012,3 +1012,11 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
   - Download file integro ✓
   - UI: popup "PRENOTAZIONI BLOCCATE" → CARICA ORA → /profilo (accessibile ai bloccati, solo archiviati esclusi) con bottone CARICA ✓
 - NOTE TEST: i certificati stanno in db.medical_certificates (NON db.certificates!) + GridFS bucket 'certificati'. Il proxy del preview blocca lo user-agent python-urllib (403) → usare curl per i test API.
+
+## EVENTO PRANZO DI NATALE 2027 (30 Nov 2026)
+- Richiesta: volantino all'apertura app (ogni apertura finché non prenota o dichiara "non posso venire"), dettaglio evento con testo divertente, menu PDF, Trattoria da Elide €40, prenotazione coperti+nomi modificabile fino al 12/12, lista admin con totali.
+- Assets pubblici (set_asset_visibility): volantino PNG e menu PDF su customer-assets (URL in NataleEvento.tsx).
+- Backend (sezione PRANZO DI NATALE, fine server.py): GET /natale/mia, POST /natale/prenota (1-10 coperti, nomi==coperti, deadline 2026-12-12), DELETE /natale/prenota (SOFT delete), POST /natale/non-partecipo, GET /natale/admin/lista (totali+nomi+non partecipanti). Collection natale_pranzo (1 doc per user).
+- Frontend: NataleEvento.tsx (NataleEventoPopup via popupQueue 'natale-evento' — stato server-side, niente localStorage; NataleEventoModal con form stepper+nomi, modifica/annulla, menu PDF; NataleBanner in Home con testo dinamico per stato). Pagina admin app/(tabs)/natale.tsx (href null, card in Altro solo admin, copia lista per ristorante con feedback). Popup+banner solo !isAdmin.
+- IMPORTANTE RNW: usare testID (NON data-testid) sui componenti RN — react-native-web 0.21 scarta data-testid; testID viene reso come data-testid nel DOM. Molti file vecchi hanno ancora data-testid (shop, premi, eventi, VincitoriMesePopup, QuotaDaSaldarePopup...).
+- TESTATO: curl 5 endpoint ✓; testing agent iteration_21: 100% backend (8/8 pytest) e 100% flussi frontend (popup, form, validazione, modifica, annulla, non partecipo persistente, banner, admin lista/copia). Fix post-test: success box nascosto su Modifica, banner con stato prenotazione, feedback "Copiata!" + plurale.
