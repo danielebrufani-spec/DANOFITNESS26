@@ -269,6 +269,16 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="natale"
+        options={{
+          title: 'Natale',
+          href: null, // accessibile dal tab "Altro" (solo admin)
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="gift-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="certificati"
         options={{
           title: 'Certificati',

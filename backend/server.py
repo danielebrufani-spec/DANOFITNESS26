@@ -8608,6 +8608,119 @@ async def admin_delete_certificate(user_id: str, admin_user: dict = Depends(get_
     return {"success": True}
 
 
+# ==================== PRANZO DI NATALE 2027 ====================
+NATALE_DEADLINE = "2026-12-12"
+NATALE_EVENTO_FINE = "2026-12-27"
+NATALE_MAX_COPERTI = 10
+
+
+class NatalePrenotaPayload(BaseModel):
+    coperti: int
+    nomi: List[str]
+
+
+def _natale_chiuso() -> bool:
+    return today_rome() > NATALE_DEADLINE
+
+
+def _natale_pren_out(doc) -> Optional[dict]:
+    if not doc or not doc.get("coperti"):
+        return None
+    return {"coperti": doc["coperti"], "nomi": doc.get("nomi", [])}
+
+
+@api_router.get("/natale/mia")
+async def natale_mia(current_user: dict = Depends(get_current_user)):
+    doc = await db.natale_pranzo.find_one({"user_id": str(current_user["_id"])})
+    return {
+        "prenotazione": _natale_pren_out(doc),
+        "non_partecipo": bool(doc and doc.get("non_partecipo")),
+        "scadenza": NATALE_DEADLINE,
+        "chiuso": _natale_chiuso(),
+        "evento_passato": today_rome() > NATALE_EVENTO_FINE,
+    }
+
+
+@api_router.post("/natale/prenota")
+async def natale_prenota(payload: NatalePrenotaPayload, current_user: dict = Depends(get_current_user)):
+    if _natale_chiuso():
+        raise HTTPException(status_code=400, detail="Le prenotazioni sono chiuse (termine: 12 dicembre)!")
+    if payload.coperti < 1 or payload.coperti > NATALE_MAX_COPERTI:
+        raise HTTPException(status_code=400, detail=f"Coperti: da 1 a {NATALE_MAX_COPERTI}")
+    nomi = [n.strip() for n in payload.nomi if n and n.strip()]
+    if len(nomi) != payload.coperti:
+        raise HTTPException(status_code=400, detail="Inserisci il nome di ogni partecipante!")
+    user_id = str(current_user["_id"])
+    await db.natale_pranzo.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "coperti": payload.coperti,
+            "nomi": nomi,
+            "non_partecipo": False,
+            "nome": current_user.get("nome"),
+            "cognome": current_user.get("cognome"),
+            "soprannome": current_user.get("soprannome"),
+            "telefono": current_user.get("telefono"),
+            "updated_at": now_rome(),
+        }, "$setOnInsert": {"created_at": now_rome()}},
+        upsert=True,
+    )
+    return {"success": True, "message": "Prenotazione confermata! 🎄 Ci vediamo il 27 dicembre!"}
+
+
+@api_router.delete("/natale/prenota")
+async def natale_annulla(current_user: dict = Depends(get_current_user)):
+    if _natale_chiuso():
+        raise HTTPException(status_code=400, detail="Le prenotazioni sono chiuse, contatta Daniele per modifiche!")
+    await db.natale_pranzo.update_one(
+        {"user_id": str(current_user["_id"])},
+        {"$set": {"coperti": None, "nomi": [], "non_partecipo": False, "annullata_il": now_rome()}}
+    )
+    return {"success": True}
+
+
+@api_router.post("/natale/non-partecipo")
+async def natale_non_partecipo(current_user: dict = Depends(get_current_user)):
+    user_id = str(current_user["_id"])
+    await db.natale_pranzo.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "coperti": None, "nomi": [], "non_partecipo": True,
+            "nome": current_user.get("nome"), "cognome": current_user.get("cognome"),
+            "updated_at": now_rome(),
+        }, "$setOnInsert": {"created_at": now_rome()}},
+        upsert=True,
+    )
+    return {"success": True}
+
+
+@api_router.get("/natale/admin/lista")
+async def natale_admin_lista(admin_user: dict = Depends(get_admin_user)):
+    docs = await db.natale_pranzo.find({}).sort("updated_at", -1).to_list(1000)
+    prenotazioni = []
+    non_partecipano = []
+    totale_coperti = 0
+    for d in docs:
+        base = {
+            "nome": d.get("nome"), "cognome": d.get("cognome"),
+            "soprannome": d.get("soprannome"), "telefono": d.get("telefono"),
+        }
+        if d.get("coperti"):
+            totale_coperti += d["coperti"]
+            prenotazioni.append({**base, "coperti": d["coperti"], "nomi": d.get("nomi", []),
+                                 "updated_at": str(d.get("updated_at", ""))[:16]})
+        elif d.get("non_partecipo"):
+            non_partecipano.append(base)
+    return {
+        "prenotazioni": prenotazioni,
+        "totale_prenotazioni": len(prenotazioni),
+        "totale_coperti": totale_coperti,
+        "non_partecipano": non_partecipano,
+        "scadenza": NATALE_DEADLINE,
+        "chiuso": _natale_chiuso(),
+    }
+
+
 app.include_router(api_router)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)

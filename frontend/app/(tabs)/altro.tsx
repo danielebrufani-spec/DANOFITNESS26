@@ -29,6 +29,15 @@ type Section = {
 
 const SECTIONS: Section[] = [
   {
+    key: 'natale',
+    label: 'PRANZO NATALE',
+    sub: 'Prenotazioni 27 dicembre',
+    icon: 'gift-outline',
+    color: '#E53935',
+    route: '/natale',
+    show: ({ isAdmin }) => isAdmin,
+  },
+  {
     key: 'certificati',
     label: 'CERTIFICATI',
     sub: 'Archivio medico clienti',

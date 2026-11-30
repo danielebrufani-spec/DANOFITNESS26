@@ -31,6 +31,7 @@ import { GiochiSbloccatiPopup } from '../../src/components/GiochiSbloccatiPopup'
 import { TabataPromoBanner } from '../../src/components/TabataPromoBanner';
 import { VincitoriMesePopup } from '../../src/components/VincitoriMesePopup';
 import { QuotaDaSaldarePopup } from '../../src/components/QuotaDaSaldarePopup';
+import { NataleEventoPopup, NataleBanner } from '../../src/components/NataleEvento';
 import { FONTS, glow } from '../../src/theme';
 import { requestPopup, releasePopup } from '../../src/utils/popupQueue';
 import { CountUp } from '../../src/components/CountUp';
@@ -1115,6 +1116,7 @@ export default function HomeScreen() {
         <NuoviOrariBanner />
 
         {/* PROMO NUOVA LEZIONE TABATA */}
+        {!isAdmin && <NataleBanner />}
         <TabataPromoBanner />
 
         {/* BANNER CERTIFICATO MEDICO (solo clienti senza certificato valido) */}
@@ -1128,6 +1130,9 @@ export default function HomeScreen() {
 
         {/* Popup quota da saldare (solo clienti con abbonamento insoluto) */}
         {!isAdmin && <QuotaDaSaldarePopup />}
+
+        {/* Pranzo di Natale 2027: popup volantino (solo clienti) */}
+        {!isAdmin && <NataleEventoPopup />}
 
         {/* Visita medica - certificato non agonistico */}
         <VisitaMedicaBanner />
