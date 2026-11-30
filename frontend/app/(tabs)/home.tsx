@@ -28,7 +28,6 @@ import { PausaEstivaBanner } from '../../src/components/PausaEstiva';
 import { CertificatoBanner, CertificatoHomeCard } from '../../src/components/CertificatoMedico';
 import { VisitaMedicaBanner, VisitaMedicaAdminBanner } from '../../src/components/VisitaMedica';
 import { GiochiSbloccatiPopup } from '../../src/components/GiochiSbloccatiPopup';
-import { TabataPromoBanner } from '../../src/components/TabataPromoBanner';
 import { VincitoriMesePopup } from '../../src/components/VincitoriMesePopup';
 import { QuotaDaSaldarePopup } from '../../src/components/QuotaDaSaldarePopup';
 import { NataleEventoPopup, NataleBanner } from '../../src/components/NataleEvento';
@@ -1117,7 +1116,6 @@ export default function HomeScreen() {
 
         {/* PROMO NUOVA LEZIONE TABATA */}
         {!isAdmin && <NataleBanner />}
-        <TabataPromoBanner />
 
         {/* BANNER CERTIFICATO MEDICO (solo clienti senza certificato valido) */}
         <CertificatoBanner />

@@ -1020,3 +1020,9 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 - Frontend: NataleEvento.tsx (NataleEventoPopup via popupQueue 'natale-evento' — stato server-side, niente localStorage; NataleEventoModal con form stepper+nomi, modifica/annulla, menu PDF; NataleBanner in Home con testo dinamico per stato). Pagina admin app/(tabs)/natale.tsx (href null, card in Altro solo admin, copia lista per ristorante con feedback). Popup+banner solo !isAdmin.
 - IMPORTANTE RNW: usare testID (NON data-testid) sui componenti RN — react-native-web 0.21 scarta data-testid; testID viene reso come data-testid nel DOM. Molti file vecchi hanno ancora data-testid (shop, premi, eventi, VincitoriMesePopup, QuotaDaSaldarePopup...).
 - TESTATO: curl 5 endpoint ✓; testing agent iteration_21: 100% backend (8/8 pytest) e 100% flussi frontend (popup, form, validazione, modifica, annulla, non partecipo persistente, banner, admin lista/copia). Fix post-test: success box nascosto su Modifica, banner con stato prenotazione, feedback "Copiata!" + plurale.
+
+## RIMOSSO BANNER TABATA DALLA HOME (30 Nov 2026)
+- Richiesta utente: togliere il messaggio Tabata in Home. Rimosso <TabataPromoBanner /> e import da home.tsx (il file componente resta). Verificato con screenshot.
+
+## DIAGNOSI "NON FUNZIONA" SUL LIVE (30 Nov 2026)
+- Il frontend live (Vercel) HA già il codice Natale (bundle contiene "NATALE 2027") ma il backend live (Render) risponde 404 su /api/natale/mia → Render NON ha ancora deployato l'ultimo commit (Vercel sì). L'utente deve controllare/riavviare il deploy su dashboard.render.com.
