@@ -14,6 +14,7 @@ export const NATALE_MENU_URL = 'https://customer-assets-7cd3h4nn.emergentagent.n
 type Stato = {
   prenotazione: { coperti: number; nomi: string[] } | null;
   non_partecipo: boolean;
+  lezione?: { lesson_id: string; prenotata: boolean; booking_id: string | null } | null;
   chiuso: boolean;
   evento_passato: boolean;
 };
@@ -25,6 +26,7 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
   const [nomi, setNomi] = useState<string[]>(['']);
   const [saving, setSaving] = useState(false);
   const [errore, setErrore] = useState('');
+  const [erroreLezione, setErroreLezione] = useState('');
   const [successo, setSuccesso] = useState(false);
   const { user } = useAuth();
 
@@ -75,6 +77,24 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
 
   const apriMenu = () => { if (Platform.OS === 'web') window.open(NATALE_MENU_URL, '_blank'); };
 
+  const prenotaLezione = async () => {
+    if (!stato?.lezione) return;
+    setErroreLezione('');
+    setSaving(true);
+    try {
+      await apiService.createBooking({ lesson_id: stato.lezione.lesson_id, data_lezione: '2026-12-27' });
+      await carica();
+    } catch (e: any) {
+      setErroreLezione(e?.response?.data?.detail || 'Errore, riprova!');
+    } finally { setSaving(false); }
+  };
+
+  const annullaLezione = async () => {
+    if (!stato?.lezione?.booking_id) return;
+    setSaving(true);
+    try { await apiService.cancelBooking(stato.lezione.booking_id); await carica(); } catch {} finally { setSaving(false); }
+  };
+
   if (!visible) return null;
   const pren = stato?.prenotazione;
   const chiuso = !!stato?.chiuso;
@@ -85,6 +105,16 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
         <View style={s.card} testID="natale-evento-modal">
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
             <Image source={{ uri: NATALE_FLYER_URL }} style={s.flyerSmall} resizeMode="cover" />
+
+            <View style={s.avvisoBox} testID="natale-avviso-aggiornamento">
+              <Text style={s.avvisoTitolo}>🔁 EVENTO AGGIORNATO!</Text>
+              <Text style={s.avvisoTesto}>
+                Ora puoi scegliere: 🍝 solo pranzo, 🏋️ solo lezione o entrambi!{'\n'}
+                Se avevi già prenotato, scusaci: ti chiediamo di <Text style={s.bold}>RIFARE la prenotazione</Text> 🙏{'\n'}
+                ⏰ Nuova scadenza: <Text style={s.bold}>SABATO 19 DICEMBRE!</Text>
+              </Text>
+            </View>
+
             <Text style={s.titolo}>🎄 NATALE 2027: BATTUTI TUTTI SUL TEMPO! 🎅🚀</Text>
             <Text style={s.testo}>
               Troppi impegni e mille cene a dicembre? Quest'anno Danofitness23 <Text style={s.bold}>salta il 2026</Text> e
@@ -108,8 +138,30 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
               </TouchableOpacity>
             </View>
 
+            {stato?.lezione && (
+              <View style={s.lezioneBox} testID="natale-lezione-box">
+                <Text style={s.lezioneTitolo}>🏋️ LEZIONE SPECIALE — CIRCUITO DETOX</Text>
+                <Text style={s.lezioneSub}>Domenica 27/12 ore 11:00 · si prenota come una lezione normale</Text>
+                {stato.lezione.prenotata ? (
+                  <>
+                    <Text style={s.lezioneOk} testID="natale-lezione-ok">✅ LEZIONE PRENOTATA!</Text>
+                    {!chiuso && (
+                      <TouchableOpacity onPress={annullaLezione} disabled={saving} testID="natale-lezione-annulla-btn">
+                        <Text style={s.lezioneAnnulla}>Annulla lezione</Text>
+                      </TouchableOpacity>
+                    )}
+                  </>
+                ) : (!chiuso && (
+                  <TouchableOpacity style={s.lezioneBtn} onPress={prenotaLezione} disabled={saving} testID="natale-lezione-btn">
+                    {saving ? <ActivityIndicator color="#FFF" /> : <Text style={s.lezioneBtnText}>🏋️ PRENOTA LA LEZIONE</Text>}
+                  </TouchableOpacity>
+                ))}
+                {!!erroreLezione && <Text style={s.errore} testID="natale-lezione-errore">{erroreLezione}</Text>}
+              </View>
+            )}
+
             {!chiuso && (
-              <Text style={s.deadline}>⚠️ Prenotazioni entro e non oltre il 12 dicembre!</Text>
+              <Text style={s.deadline}>⚠️ Prenotazioni (pranzo e lezione) entro e non oltre SABATO 19 DICEMBRE!</Text>
             )}
             {chiuso && (
               <Text style={s.deadline}>🔒 Le prenotazioni sono chiuse! Per info contatta Daniele.</Text>
@@ -141,12 +193,13 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
 
             {!pren && !formVisibile && !chiuso && (
               <TouchableOpacity style={s.prenotaBtn} onPress={() => setFormVisibile(true)} testID="natale-apri-form-btn">
-                <Text style={s.prenotaBtnText}>🎄 PRENOTA IL TUO POSTO! 🎄</Text>
+                <Text style={s.prenotaBtnText}>🍝 PRENOTA IL PRANZO! 🍝</Text>
               </TouchableOpacity>
             )}
 
             {formVisibile && !chiuso && (
               <View style={s.form} testID="natale-form">
+                <Text style={s.formNota}>🍝 Puoi aggiungere anche amici e parenti esterni alla palestra!</Text>
                 <Text style={s.formLabel}>Quanti coperti?</Text>
                 <View style={s.stepper}>
                   <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(-1)} testID="natale-coperti-meno">
@@ -194,7 +247,7 @@ export const NataleEventoPopup: React.FC = () => {
       try {
         const r = await apiService.getNataleMia();
         const d = r.data;
-        if (!d.prenotazione && !d.non_partecipo && !d.chiuso && !d.evento_passato) {
+        if (!d.prenotazione && !d.non_partecipo && !d.lezione?.prenotata && !d.chiuso && !d.evento_passato) {
           requestPopup('natale-evento', () => setVisible(true));
         }
       } catch {}
@@ -218,6 +271,9 @@ export const NataleEventoPopup: React.FC = () => {
           <View style={s.overlay}>
             <View style={s.flyerCard} testID="natale-popup">
               <Image source={{ uri: NATALE_FLYER_URL }} style={s.flyer} resizeMode="contain" />
+              <View style={s.prorogaBadge} testID="natale-popup-proroga">
+                <Text style={s.prorogaText}>🔁 EVENTO AGGIORNATO: ora scegli 🍝 pranzo, 🏋️ lezione o entrambi!{'\n'}⏰ PROROGA fino a SABATO 19/12 — se avevi già prenotato, rifai la prenotazione 🙏</Text>
+              </View>
               <TouchableOpacity style={s.prenotaBtn} onPress={apriDettaglio} testID="natale-popup-scopri-btn">
                 <Text style={s.prenotaBtnText}>🎄 LEGGI TUTTO E PRENOTA! 🎄</Text>
               </TouchableOpacity>
@@ -252,11 +308,17 @@ export const NataleBanner: React.FC = () => {
   useEffect(() => { aggiorna(); }, [aggiorna]);
 
   if (!mostra) return null;
-  const sub = statoBanner?.prenotazione
-    ? `✅ Sei prenotato: ${statoBanner.prenotazione.coperti} ${statoBanner.prenotazione.coperti === 1 ? 'coperto' : 'coperti'} · Tocca per dettagli`
-    : statoBanner?.non_partecipo
-      ? 'Hai detto che non vieni... 😢 Tocca se ci ripensi!'
-      : 'Domenica 27/12 · Trattoria da Elide · Tocca per leggere e prenotare 🎅';
+  const lezOk = !!statoBanner?.lezione?.prenotata;
+  const pranzoOk = !!statoBanner?.prenotazione;
+  const sub = pranzoOk && lezOk
+    ? `✅ Pranzo (${statoBanner!.prenotazione!.coperti} coperti) + Lezione prenotati! 🎉`
+    : pranzoOk
+      ? `✅ Pranzo prenotato (${statoBanner!.prenotazione!.coperti} ${statoBanner!.prenotazione!.coperti === 1 ? 'coperto' : 'coperti'}) · Ti unisci anche alla lezione? 🏋️`
+      : lezOk
+        ? '✅ Lezione prenotata · Ti unisci anche al pranzo? 🍝'
+        : statoBanner?.non_partecipo
+          ? 'Hai detto che non vieni... 😢 Tocca se ci ripensi!'
+          : 'Domenica 27/12 · Pranzo e/o lezione · Prenota entro sabato 19! 🎅';
   return (
     <>
       <TouchableOpacity style={s.banner} onPress={() => setDettaglio(true)} testID="natale-banner">
@@ -330,6 +392,19 @@ const s = StyleSheet.create({
   confermaBtnText: { color: '#FFF', fontSize: 14.5, fontWeight: '900', letterSpacing: 0.5 },
   chiudiBtn: { marginTop: 10, alignItems: 'center', paddingVertical: 10 },
   chiudiBtnText: { color: '#9B9BA3', fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+  avvisoBox: { backgroundColor: 'rgba(255,179,0,0.14)', borderRadius: 14, borderWidth: 1.5, borderColor: '#FFB300', padding: 12, marginBottom: 12 },
+  avvisoTitolo: { color: '#FFB300', fontSize: 14, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
+  avvisoTesto: { color: '#E8E2D5', fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  lezioneBox: { backgroundColor: 'rgba(21,101,192,0.16)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(66,165,245,0.55)', padding: 14, marginTop: 12, alignItems: 'center' },
+  lezioneTitolo: { color: '#90CAF9', fontSize: 13, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
+  lezioneSub: { color: '#E8E2D5', fontSize: 12, marginTop: 4, textAlign: 'center' },
+  lezioneBtn: { backgroundColor: '#1565C0', borderRadius: 999, paddingVertical: 12, paddingHorizontal: 24, marginTop: 10, minWidth: 220, alignItems: 'center' },
+  lezioneBtnText: { color: '#FFF', fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
+  lezioneOk: { color: '#81C784', fontSize: 14.5, fontWeight: '900', marginTop: 10 },
+  lezioneAnnulla: { color: '#EF9A9A', fontSize: 12, fontWeight: '800', marginTop: 8, textDecorationLine: 'underline' },
+  prorogaBadge: { backgroundColor: 'rgba(255,179,0,0.15)', borderWidth: 1.5, borderColor: '#FFB300', borderRadius: 12, padding: 10, marginTop: 10, width: '100%' },
+  prorogaText: { color: '#FFD54F', fontSize: 12, fontWeight: '800', textAlign: 'center', lineHeight: 18 },
+  formNota: { color: '#A5D6A7', fontSize: 12.5, fontWeight: '700', textAlign: 'center', marginBottom: 4 },
   banner: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(198,40,40,0.16)',
     borderWidth: 1.5, borderColor: '#C62828', borderRadius: 16, padding: 14, marginBottom: 14,

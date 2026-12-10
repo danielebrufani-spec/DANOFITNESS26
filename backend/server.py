@@ -2144,7 +2144,7 @@ async def create_booking(data: BookingCreate, current_user: dict = Depends(get_c
                 days_until_saturday = 0  # Already Saturday
         max_bookable_date = now.replace(hour=23, minute=59, second=59) + timedelta(days=days_until_saturday)
     
-    if booking_date > max_bookable_date:
+    if booking_date > max_bookable_date and not lesson.get("data_specifica"):
         if today_weekday == 6 and current_hour < 9:
             raise HTTPException(status_code=400, detail="Le prenotazioni per la prossima settimana si aprono alle 9:00 di domenica mattina.")
         else:
@@ -8609,8 +8609,9 @@ async def admin_delete_certificate(user_id: str, admin_user: dict = Depends(get_
 
 
 # ==================== PRANZO DI NATALE 2027 ====================
-NATALE_DEADLINE = "2026-12-12"
+NATALE_DEADLINE = "2026-12-19"
 NATALE_EVENTO_FINE = "2026-12-27"
+NATALE_LEZIONE_DATA = "2026-12-27"
 NATALE_MAX_COPERTI = 10
 
 
@@ -8631,10 +8632,21 @@ def _natale_pren_out(doc) -> Optional[dict]:
 
 @api_router.get("/natale/mia")
 async def natale_mia(current_user: dict = Depends(get_current_user)):
-    doc = await db.natale_pranzo.find_one({"user_id": str(current_user["_id"])})
+    user_id = str(current_user["_id"])
+    doc = await db.natale_pranzo.find_one({"user_id": user_id})
+    lesson = await db.lessons.find_one({"data_specifica": NATALE_LEZIONE_DATA})
+    lezione = None
+    if lesson:
+        bk = await db.bookings.find_one({"user_id": user_id, "data_lezione": NATALE_LEZIONE_DATA})
+        lezione = {
+            "lesson_id": str(lesson["_id"]),
+            "prenotata": bool(bk),
+            "booking_id": str(bk["_id"]) if bk else None,
+        }
     return {
         "prenotazione": _natale_pren_out(doc),
         "non_partecipo": bool(doc and doc.get("non_partecipo")),
+        "lezione": lezione,
         "scadenza": NATALE_DEADLINE,
         "chiuso": _natale_chiuso(),
         "evento_passato": today_rome() > NATALE_EVENTO_FINE,
@@ -8711,11 +8723,26 @@ async def natale_admin_lista(admin_user: dict = Depends(get_admin_user)):
                                  "updated_at": str(d.get("updated_at", ""))[:16]})
         elif d.get("non_partecipo"):
             non_partecipano.append(base)
+    lesson = await db.lessons.find_one({"data_specifica": NATALE_LEZIONE_DATA})
+    lezione_prenotati = []
+    if lesson:
+        bks = await db.bookings.find({"data_lezione": NATALE_LEZIONE_DATA}).sort("created_at", 1).to_list(500)
+        for b in bks:
+            try:
+                u = await db.users.find_one({"_id": ObjectId(b["user_id"])})
+            except Exception:
+                u = None
+            if u:
+                lezione_prenotati.append({
+                    "nome": u.get("nome"), "cognome": u.get("cognome"),
+                    "soprannome": u.get("soprannome"), "telefono": u.get("telefono"),
+                })
     return {
         "prenotazioni": prenotazioni,
         "totale_prenotazioni": len(prenotazioni),
         "totale_coperti": totale_coperti,
         "non_partecipano": non_partecipano,
+        "lezione": {"totale": len(lezione_prenotati), "prenotati": lezione_prenotati, "data": NATALE_LEZIONE_DATA},
         "scadenza": NATALE_DEADLINE,
         "chiuso": _natale_chiuso(),
     }
@@ -8896,6 +8923,26 @@ async def startup_event():
         cache.invalidate("all_lessons")
         await db.migrations.insert_one({"nome": "tabata_attiva_subito", "eseguita_il": now_rome()})
         logger.info("[TABATA] Lezione venerdì 08:30 attivata subito: prenotazioni aperte")
+
+    # Migrazione one-off: RESET evento Natale v2 (scelta pranzo/lezione, scadenza 19/12)
+    if not await db.migrations.find_one({"nome": "natale_reset_v2"}):
+        vecchie = await db.natale_pranzo.find({}).to_list(1000)
+        if vecchie:
+            await db.natale_pranzo_archivio.insert_many(vecchie)
+        await db.natale_pranzo.delete_many({})
+        old_bk = await db.bookings.find({"data_lezione": "2026-12-27"}).to_list(1000)
+        if old_bk:
+            await db.bookings_archivio_natale.insert_many(old_bk)
+            await db.bookings.delete_many({"data_lezione": "2026-12-27"})
+        if not await db.lessons.find_one({"data_specifica": "2026-12-27"}):
+            await db.lessons.insert_one({
+                "giorno": "domenica", "orario": "11:00", "tipo_attivita": "circuito",
+                "coach": "Daniele", "descrizione": "Circuito Detox di Natale 🎄",
+                "data_specifica": "2026-12-27", "data_inizio": None,
+            })
+            cache.invalidate("all_lessons")
+        await db.migrations.insert_one({"nome": "natale_reset_v2", "eseguita_il": now_rome()})
+        logger.info(f"[NATALE] Reset v2: {len(vecchie)} prenotazioni pranzo azzerate (archiviate), {len(old_bk)} booking lezione rimossi, lezione speciale 27/12 pronta")
 
     # Migrazione one-off: azzera prenotazioni della vecchia visita del 17/10 (nuova data 7/11)
     if not await db.migrations.find_one({"nome": "visita_reset_7nov"}):

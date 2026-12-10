@@ -14,6 +14,7 @@ type Lista = {
   totale_prenotazioni: number;
   totale_coperti: number;
   non_partecipano: { nome: string; cognome: string }[];
+  lezione?: { totale: number; prenotati: { nome: string; cognome: string; soprannome?: string; telefono?: string }[]; data: string };
   chiuso: boolean;
 };
 
@@ -34,6 +35,7 @@ export default function NataleAdminScreen() {
   const onRefresh = async () => { setRefreshing(true); await carica(); setRefreshing(false); };
 
   const [copiato, setCopiato] = useState(false);
+  const [copiatoLez, setCopiatoLez] = useState(false);
 
   const copiaLista = () => {
     if (!lista || Platform.OS !== 'web') return;
@@ -44,6 +46,17 @@ export default function NataleAdminScreen() {
       navigator.clipboard.writeText(testo);
       setCopiato(true);
       setTimeout(() => setCopiato(false), 2500);
+    } catch {}
+  };
+
+  const copiaListaLezione = () => {
+    if (!lista?.lezione || Platform.OS !== 'web') return;
+    const righe = lista.lezione.prenotati.map((p, i) => `${i + 1}. ${p.nome} ${p.cognome}`);
+    const testo = `🏋️ LEZIONE SPECIALE 27/12 ore 11:00 — Circuito Detox\nTotale: ${lista.lezione.totale} prenotati\n\n${righe.join('\n')}`;
+    try {
+      navigator.clipboard.writeText(testo);
+      setCopiatoLez(true);
+      setTimeout(() => setCopiatoLez(false), 2500);
     } catch {}
   };
 
@@ -65,14 +78,20 @@ export default function NataleAdminScreen() {
         <View style={st.totali} testID="natale-admin-totali">
           <View style={st.totaleBox}>
             <Text style={st.totaleNum}>{lista?.totale_coperti ?? '—'}</Text>
-            <Text style={st.totaleLabel}>COPERTI TOTALI</Text>
+            <Text style={st.totaleLabel}>COPERTI PRANZO</Text>
           </View>
           <View style={st.totaleBox}>
             <Text style={st.totaleNum}>{lista?.totale_prenotazioni ?? '—'}</Text>
             <Text style={st.totaleLabel}>PRENOTAZIONI</Text>
           </View>
+          <View style={[st.totaleBox, st.totaleBoxLez]}>
+            <Text style={[st.totaleNum, { color: '#90CAF9' }]}>{lista?.lezione?.totale ?? '—'}</Text>
+            <Text style={st.totaleLabel}>LEZIONE</Text>
+          </View>
         </View>
-        <Text style={st.info}>🍽️ Trattoria da Elide · €40 a persona · scadenza 12/12{lista?.chiuso ? ' · 🔒 CHIUSE' : ''}</Text>
+        <Text style={st.info}>🍽️ Trattoria da Elide · €40 a persona · scadenza 19/12{lista?.chiuso ? ' · 🔒 CHIUSE' : ''}</Text>
+
+        <Text style={st.sezioneTitolo}>🍝 LISTA PRANZO</Text>
 
         {Platform.OS === 'web' && (
           <TouchableOpacity style={st.copiaBtn} onPress={copiaLista} testID="natale-admin-copia">
@@ -102,7 +121,28 @@ export default function NataleAdminScreen() {
         ))}
 
         {lista && lista.prenotazioni.length === 0 && (
-          <Text style={st.vuoto}>Nessuna prenotazione ancora... 🎅 aspettiamo i primi coraggiosi!</Text>
+          <Text style={st.vuoto}>Nessuna prenotazione pranzo ancora... 🎅</Text>
+        )}
+
+        <Text style={st.sezioneTitolo}>🏋️ LISTA LEZIONE SPECIALE (27/12 ore 11:00)</Text>
+        {Platform.OS === 'web' && (lista?.lezione?.totale ?? 0) > 0 && (
+          <TouchableOpacity style={[st.copiaBtn, { backgroundColor: '#90CAF9' }]} onPress={copiaListaLezione} testID="natale-admin-copia-lezione">
+            <Ionicons name={copiatoLez ? 'checkmark-circle' : 'copy-outline'} size={16} color="#0E1512" />
+            <Text style={st.copiaBtnText}>{copiatoLez ? '✅ COPIATA!' : 'COPIA LISTA LEZIONE'}</Text>
+          </TouchableOpacity>
+        )}
+        {lista?.lezione?.prenotati.map((p, i) => (
+          <View key={`lez-${i}`} style={[st.card, st.cardLez]} testID={`natale-admin-lez-${i}`}>
+            <Text style={st.cardNome}>{i + 1}. {p.nome} {p.cognome}{p.soprannome ? ` "${p.soprannome}"` : ''}</Text>
+            {!!p.telefono && Platform.OS === 'web' && (
+              <TouchableOpacity onPress={() => openWhatsApp(p.telefono!)} testID={`natale-admin-lez-wa-${i}`}>
+                <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
+              </TouchableOpacity>
+            )}
+          </View>
+        ))}
+        {lista && (lista.lezione?.totale ?? 0) === 0 && (
+          <Text style={st.vuoto}>Nessuna prenotazione lezione ancora... 🏋️</Text>
         )}
 
         {lista && lista.non_partecipano.length > 0 && (
@@ -124,6 +164,9 @@ const st = StyleSheet.create({
   totaleBox: { flex: 1, backgroundColor: 'rgba(198,40,40,0.16)', borderWidth: 1.5, borderColor: '#C62828', borderRadius: 16, padding: 16, alignItems: 'center' },
   totaleNum: { color: '#FFD700', fontSize: 32, fontWeight: '900' },
   totaleLabel: { color: '#E8E2D5', fontSize: 11, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
+  totaleBoxLez: { borderColor: '#1565C0', backgroundColor: 'rgba(21,101,192,0.16)' },
+  sezioneTitolo: { color: '#FFF', fontSize: 14, fontWeight: '900', letterSpacing: 1, marginTop: 14, marginBottom: 10 },
+  cardLez: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderColor: 'rgba(66,165,245,0.3)' },
   info: { color: '#9B9BA3', fontSize: 12.5, textAlign: 'center', marginTop: 10, marginBottom: 12 },
   copiaBtn: { flexDirection: 'row', gap: 8, backgroundColor: '#FFD700', borderRadius: 999, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   copiaBtnText: { color: '#0E1512', fontSize: 12.5, fontWeight: '900', letterSpacing: 0.5 },

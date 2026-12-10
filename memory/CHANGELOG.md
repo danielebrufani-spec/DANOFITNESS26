@@ -1026,3 +1026,12 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 
 ## DIAGNOSI "NON FUNZIONA" SUL LIVE (30 Nov 2026)
 - Il frontend live (Vercel) HA già il codice Natale (bundle contiene "NATALE 2027") ma il backend live (Render) risponde 404 su /api/natale/mia → Render NON ha ancora deployato l'ultimo commit (Vercel sì). L'utente deve controllare/riavviare il deploy su dashboard.render.com.
+
+## NATALE V2: RESET + LEZIONE SPECIALE + SCADENZA 19/12 (10 Dic 2026)
+- Richiesta: azzerare le prenotazioni pranzo già fatte (5 sul live, 6 coperti), riproporre l'evento con scelta pranzo/lezione/entrambi, scadenza sab 19/12, lezione 27/12 prenotabile come lezione normale, spiegare a tutti di rifare, due liste admin.
+- Migrazione one-off "natale_reset_v2": archivia natale_pranzo → natale_pranzo_archivio e bookings 27/12 → bookings_archivio_natale, poi azzera; crea lezione speciale una tantum (domenica 11:00 circuito, coach Daniele, data_specifica 2026-12-27). Girerà sul live al deploy.
+- NATALE_DEADLINE → 2026-12-19. /natale/mia ora include lezione {lesson_id, prenotata, booking_id}. /natale/admin/lista include lezione {totale, prenotati[]}.
+- FIX IMPORTANTE prenotazioni: il limite "solo settimana corrente" ora NON si applica alle lezioni con data_specifica (una tantum) → prenotabili in anticipo. Le regole normali (certificato, abbonamento) restano.
+- Frontend NataleEvento.tsx: box "🔁 EVENTO AGGIORNATO" (rifai la prenotazione, nuova scadenza), sezione LEZIONE SPECIALE con prenota/annulla via createBooking/cancelBooking, badge proroga nel popup volantino, popup nascosto anche se solo-lezione prenotata, banner con stato combinato (pranzo+lezione). natale.tsx admin: 3 totali (coperti/prenotazioni/lezione) + DUE liste (pranzo e lezione) con copia separata.
+- TESTATO curl: migrazione ok, lezione creata, prenotazione lezione 27/12 ok (dopo fix settimana), blocco certificato rispettato, due liste admin corrette. UI verificata con screenshot (modal completo). Dati test puliti.
+- Live al momento del task: 5 prenotazioni reali in natale_pranzo (verranno archiviate+azzerate al deploy Render).
