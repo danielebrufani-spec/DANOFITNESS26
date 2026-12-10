@@ -1035,3 +1035,7 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 - Frontend NataleEvento.tsx: box "🔁 EVENTO AGGIORNATO" (rifai la prenotazione, nuova scadenza), sezione LEZIONE SPECIALE con prenota/annulla via createBooking/cancelBooking, badge proroga nel popup volantino, popup nascosto anche se solo-lezione prenotata, banner con stato combinato (pranzo+lezione). natale.tsx admin: 3 totali (coperti/prenotazioni/lezione) + DUE liste (pranzo e lezione) con copia separata.
 - TESTATO curl: migrazione ok, lezione creata, prenotazione lezione 27/12 ok (dopo fix settimana), blocco certificato rispettato, due liste admin corrette. UI verificata con screenshot (modal completo). Dati test puliti.
 - Live al momento del task: 5 prenotazioni reali in natale_pranzo (verranno archiviate+azzerate al deploy Render).
+
+## NATALE: SEZIONE "COSA VUOI PRENOTARE?" ESPLICITA (10 Dic 2026)
+- L'utente non vedeva l'opzione "solo lezione". Ristrutturato il modal: titolo "🎯 COSA VUOI PRENOTARE? Scegli solo la lezione, solo il pranzo... o entrambi!", due card con badge OPZIONE 1 (🏋️ Lezione, blu) e OPZIONE 2 (🍝 Pranzo, verde), ognuna con proprio stato/bottone/form. Avviso aggiornato con "solo pranzo, solo lezione o entrambi". Verificato con screenshot (entrambi i bottoni presenti).
+- NOTA: sul live apparirà solo dopo Save to GitHub + deploy (Render/Vercel).

@@ -138,10 +138,22 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
               </TouchableOpacity>
             </View>
 
+            {!chiuso && (
+              <Text style={s.deadline}>⚠️ Prenotazioni (pranzo e lezione) entro e non oltre SABATO 19 DICEMBRE!</Text>
+            )}
+            {chiuso && (
+              <Text style={s.deadline}>🔒 Le prenotazioni sono chiuse! Per info contatta Daniele.</Text>
+            )}
+
+            <Text style={s.sceltaTitolo} testID="natale-scelta-titolo">🎯 COSA VUOI PRENOTARE?</Text>
+            <Text style={s.sceltaSub}>Scegli solo la lezione, solo il pranzo... o entrambi! 🎄</Text>
+
+            {/* OPZIONE 1: LEZIONE */}
             {stato?.lezione && (
               <View style={s.lezioneBox} testID="natale-lezione-box">
-                <Text style={s.lezioneTitolo}>🏋️ LEZIONE SPECIALE — CIRCUITO DETOX</Text>
-                <Text style={s.lezioneSub}>Domenica 27/12 ore 11:00 · si prenota come una lezione normale</Text>
+                <View style={s.opzioneBadge}><Text style={s.opzioneBadgeText}>OPZIONE 1</Text></View>
+                <Text style={s.lezioneTitolo}>🏋️ LA LEZIONE SPECIALE</Text>
+                <Text style={s.lezioneSub}>Circuito Detox · Domenica 27/12 ore 11:00{'\n'}Si prenota come una lezione normale</Text>
                 {stato.lezione.prenotata ? (
                   <>
                     <Text style={s.lezioneOk} testID="natale-lezione-ok">✅ LEZIONE PRENOTATA!</Text>
@@ -160,74 +172,73 @@ export const NataleEventoModal: React.FC<{ visible: boolean; onClose: () => void
               </View>
             )}
 
-            {!chiuso && (
-              <Text style={s.deadline}>⚠️ Prenotazioni (pranzo e lezione) entro e non oltre SABATO 19 DICEMBRE!</Text>
-            )}
-            {chiuso && (
-              <Text style={s.deadline}>🔒 Le prenotazioni sono chiuse! Per info contatta Daniele.</Text>
-            )}
+            {/* OPZIONE 2: PRANZO */}
+            <View style={s.pranzoBox} testID="natale-pranzo-box">
+              <View style={[s.opzioneBadge, s.opzioneBadgePranzo]}><Text style={s.opzioneBadgeText}>OPZIONE 2</Text></View>
+              <Text style={s.pranzoTitolo}>🍝 IL PRANZO AL RISTORANTE</Text>
+              <Text style={s.lezioneSub}>Trattoria da Elide · €40 tutto compreso{'\n'}Puoi prenotare anche per amici e parenti esterni!</Text>
 
-            {successo && (
-              <View style={s.successBox} testID="natale-success">
-                <Text style={s.successText}>🎉 PRENOTAZIONE CONFERMATA! 🎉{'\n'}Ci vediamo il 27 dicembre... anzi, a Natale 2027! 🎅</Text>
-              </View>
-            )}
+              {successo && (
+                <View style={s.successBox} testID="natale-success">
+                  <Text style={s.successText}>🎉 PRENOTAZIONE CONFERMATA! 🎉{'\n'}Ci vediamo il 27 dicembre... anzi, a Natale 2027! 🎅</Text>
+                </View>
+              )}
 
-            {pren && !formVisibile && (
-              <View style={s.riepilogoBox} testID="natale-riepilogo">
-                <Text style={s.riepilogoTitolo}>✅ LA TUA PRENOTAZIONE</Text>
-                <Text style={s.riepilogoRiga}>Coperti: <Text style={s.bold}>{pren.coperti}</Text></Text>
-                <Text style={s.riepilogoRiga}>Partecipanti: {pren.nomi.join(', ')}</Text>
-                {!chiuso && (
-                  <View style={s.riepilogoBtns}>
-                    <TouchableOpacity style={s.modificaBtn} onPress={() => { setSuccesso(false); setFormVisibile(true); }} testID="natale-modifica-btn">
-                      <Text style={s.modificaBtnText}>✏️ Modifica</Text>
+              {pren && !formVisibile && (
+                <View style={s.riepilogoBox} testID="natale-riepilogo">
+                  <Text style={s.riepilogoTitolo}>✅ PRANZO PRENOTATO</Text>
+                  <Text style={s.riepilogoRiga}>Coperti: <Text style={s.bold}>{pren.coperti}</Text></Text>
+                  <Text style={s.riepilogoRiga}>Partecipanti: {pren.nomi.join(', ')}</Text>
+                  {!chiuso && (
+                    <View style={s.riepilogoBtns}>
+                      <TouchableOpacity style={s.modificaBtn} onPress={() => { setSuccesso(false); setFormVisibile(true); }} testID="natale-modifica-btn">
+                        <Text style={s.modificaBtnText}>✏️ Modifica</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={s.annullaBtn} onPress={annulla} disabled={saving} testID="natale-annulla-btn">
+                        <Text style={s.annullaBtnText}>Annulla prenotazione</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              {!pren && !formVisibile && !chiuso && (
+                <TouchableOpacity style={s.prenotaBtn} onPress={() => setFormVisibile(true)} testID="natale-apri-form-btn">
+                  <Text style={s.prenotaBtnText}>🍝 PRENOTA IL PRANZO</Text>
+                </TouchableOpacity>
+              )}
+
+              {formVisibile && !chiuso && (
+                <View style={s.form} testID="natale-form">
+                  <Text style={s.formLabel}>Quanti coperti?</Text>
+                  <View style={s.stepper}>
+                    <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(-1)} testID="natale-coperti-meno">
+                      <Text style={s.stepBtnText}>−</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={s.annullaBtn} onPress={annulla} disabled={saving} testID="natale-annulla-btn">
-                      <Text style={s.annullaBtnText}>Annulla prenotazione</Text>
+                    <Text style={s.stepValore} testID="natale-coperti-valore">{coperti}</Text>
+                    <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(1)} testID="natale-coperti-piu">
+                      <Text style={s.stepBtnText}>+</Text>
                     </TouchableOpacity>
                   </View>
-                )}
-              </View>
-            )}
-
-            {!pren && !formVisibile && !chiuso && (
-              <TouchableOpacity style={s.prenotaBtn} onPress={() => setFormVisibile(true)} testID="natale-apri-form-btn">
-                <Text style={s.prenotaBtnText}>🍝 PRENOTA IL PRANZO! 🍝</Text>
-              </TouchableOpacity>
-            )}
-
-            {formVisibile && !chiuso && (
-              <View style={s.form} testID="natale-form">
-                <Text style={s.formNota}>🍝 Puoi aggiungere anche amici e parenti esterni alla palestra!</Text>
-                <Text style={s.formLabel}>Quanti coperti?</Text>
-                <View style={s.stepper}>
-                  <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(-1)} testID="natale-coperti-meno">
-                    <Text style={s.stepBtnText}>−</Text>
-                  </TouchableOpacity>
-                  <Text style={s.stepValore} testID="natale-coperti-valore">{coperti}</Text>
-                  <TouchableOpacity style={s.stepBtn} onPress={() => cambiaCoperti(1)} testID="natale-coperti-piu">
-                    <Text style={s.stepBtnText}>+</Text>
+                  <Text style={s.formLabel}>Nomi dei partecipanti</Text>
+                  {nomi.map((n, i) => (
+                    <TextInput
+                      key={i}
+                      style={s.input}
+                      placeholder={`Partecipante ${i + 1}`}
+                      placeholderTextColor="#777"
+                      value={n}
+                      onChangeText={(t) => setNomi((prev) => prev.map((x, j) => (j === i ? t : x)))}
+                      testID={`natale-nome-${i}`}
+                    />
+                  ))}
+                  {!!errore && <Text style={s.errore} testID="natale-errore">{errore}</Text>}
+                  <TouchableOpacity style={s.confermaBtn} onPress={prenota} disabled={saving} testID="natale-conferma-btn">
+                    {saving ? <ActivityIndicator color="#FFF" /> : <Text style={s.confermaBtnText}>🎅 CONFERMA PRENOTAZIONE</Text>}
                   </TouchableOpacity>
                 </View>
-                <Text style={s.formLabel}>Nomi dei partecipanti</Text>
-                {nomi.map((n, i) => (
-                  <TextInput
-                    key={i}
-                    style={s.input}
-                    placeholder={`Partecipante ${i + 1}`}
-                    placeholderTextColor="#777"
-                    value={n}
-                    onChangeText={(t) => setNomi((prev) => prev.map((x, j) => (j === i ? t : x)))}
-                    testID={`natale-nome-${i}`}
-                  />
-                ))}
-                {!!errore && <Text style={s.errore} testID="natale-errore">{errore}</Text>}
-                <TouchableOpacity style={s.confermaBtn} onPress={prenota} disabled={saving} testID="natale-conferma-btn">
-                  {saving ? <ActivityIndicator color="#FFF" /> : <Text style={s.confermaBtnText}>🎅 CONFERMA PRENOTAZIONE</Text>}
-                </TouchableOpacity>
-              </View>
-            )}
+              )}
+            </View>
           </ScrollView>
           <TouchableOpacity style={s.chiudiBtn} onPress={onClose} testID="natale-chiudi-btn">
             <Text style={s.chiudiBtnText}>CHIUDI</Text>
@@ -365,9 +376,9 @@ const s = StyleSheet.create({
   menuBtn: { backgroundColor: '#2E7D32', borderRadius: 999, paddingVertical: 11, paddingHorizontal: 22, marginTop: 10 },
   menuBtnText: { color: '#FFF', fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
   deadline: { color: '#FFB300', fontSize: 13, fontWeight: '900', textAlign: 'center', marginTop: 12 },
-  successBox: { backgroundColor: 'rgba(255,215,0,0.12)', borderRadius: 14, borderWidth: 1.5, borderColor: '#FFD700', padding: 14, marginTop: 12 },
+  successBox: { backgroundColor: 'rgba(255,215,0,0.12)', borderRadius: 14, borderWidth: 1.5, borderColor: '#FFD700', padding: 14, marginTop: 12, width: '100%' },
   successText: { color: '#FFD700', fontSize: 14.5, fontWeight: '900', textAlign: 'center', lineHeight: 21 },
-  riepilogoBox: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: 14, marginTop: 12 },
+  riepilogoBox: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: 14, marginTop: 12, width: '100%' },
   riepilogoTitolo: { color: '#A5D6A7', fontSize: 12.5, fontWeight: '900', letterSpacing: 1, marginBottom: 6 },
   riepilogoRiga: { color: '#E8E2D5', fontSize: 14, marginTop: 2 },
   riepilogoBtns: { flexDirection: 'row', gap: 10, marginTop: 12 },
@@ -377,7 +388,7 @@ const s = StyleSheet.create({
   annullaBtnText: { color: '#EF9A9A', fontSize: 12.5, fontWeight: '800' },
   prenotaBtn: { backgroundColor: '#C62828', borderRadius: 999, paddingVertical: 15, alignItems: 'center', marginTop: 14, width: '100%' },
   prenotaBtnText: { color: '#FFF', fontSize: 15, fontWeight: '900', letterSpacing: 0.8 },
-  form: { marginTop: 14 },
+  form: { marginTop: 14, width: '100%' },
   formLabel: { color: '#FFF', fontSize: 14, fontWeight: '900', marginBottom: 8, marginTop: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
   stepBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#2E7D32', alignItems: 'center', justifyContent: 'center' },
@@ -395,8 +406,15 @@ const s = StyleSheet.create({
   avvisoBox: { backgroundColor: 'rgba(255,179,0,0.14)', borderRadius: 14, borderWidth: 1.5, borderColor: '#FFB300', padding: 12, marginBottom: 12 },
   avvisoTitolo: { color: '#FFB300', fontSize: 14, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
   avvisoTesto: { color: '#E8E2D5', fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  sceltaTitolo: { color: '#FFD700', fontSize: 17, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center', marginTop: 16 },
+  sceltaSub: { color: '#E8E2D5', fontSize: 13, textAlign: 'center', marginTop: 4, marginBottom: 4 },
+  opzioneBadge: { backgroundColor: '#1565C0', borderRadius: 999, paddingVertical: 3, paddingHorizontal: 12, marginBottom: 6 },
+  opzioneBadgePranzo: { backgroundColor: '#2E7D32' },
+  opzioneBadgeText: { color: '#FFF', fontSize: 10.5, fontWeight: '900', letterSpacing: 1.2 },
+  pranzoBox: { backgroundColor: 'rgba(46,125,50,0.12)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(76,175,80,0.5)', padding: 14, marginTop: 12, alignItems: 'center' },
+  pranzoTitolo: { color: '#A5D6A7', fontSize: 14, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
   lezioneBox: { backgroundColor: 'rgba(21,101,192,0.16)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(66,165,245,0.55)', padding: 14, marginTop: 12, alignItems: 'center' },
-  lezioneTitolo: { color: '#90CAF9', fontSize: 13, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
+  lezioneTitolo: { color: '#90CAF9', fontSize: 14, fontWeight: '900', letterSpacing: 0.8, textAlign: 'center' },
   lezioneSub: { color: '#E8E2D5', fontSize: 12, marginTop: 4, textAlign: 'center' },
   lezioneBtn: { backgroundColor: '#1565C0', borderRadius: 999, paddingVertical: 12, paddingHorizontal: 24, marginTop: 10, minWidth: 220, alignItems: 'center' },
   lezioneBtnText: { color: '#FFF', fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
