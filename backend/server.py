@@ -2090,6 +2090,12 @@ async def create_booking(data: BookingCreate, current_user: dict = Depends(get_c
             status_code=400,
             detail="🏖️ Pausa estiva! Le attività riprendono lunedì 7 settembre con la nuova stagione invernale. Le prenotazioni riaprono domenica 6/9 alle 9:00."
         )
+
+    # CHIUSURE NATALIZIE 2026: gio 24 solo lezione 08:30, ven 25 e sab 26 chiuso
+    if data.data_lezione == "2026-12-24" and lesson.get("orario") != "08:30":
+        raise HTTPException(status_code=400, detail="🎄 Giovedì 24 dicembre c'è solo la lezione delle 8:30! Buona Vigilia! 🎅")
+    if data.data_lezione in ("2026-12-25", "2026-12-26"):
+        raise HTTPException(status_code=400, detail="🎄 Palestra chiusa per le feste! Ci vediamo domenica 27 alla lezione speciale di Natale 💪🎅")
     
     # CHECK CERTIFICATO MEDICO: blocco prenotazioni dopo 30gg di tolleranza
     _cert = await db.medical_certificates.find_one({"user_id": user_id})

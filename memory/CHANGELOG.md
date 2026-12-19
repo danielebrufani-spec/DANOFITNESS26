@@ -1039,3 +1039,12 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 ## NATALE: SEZIONE "COSA VUOI PRENOTARE?" ESPLICITA (10 Dic 2026)
 - L'utente non vedeva l'opzione "solo lezione". Ristrutturato il modal: titolo "🎯 COSA VUOI PRENOTARE? Scegli solo la lezione, solo il pranzo... o entrambi!", due card con badge OPZIONE 1 (🏋️ Lezione, blu) e OPZIONE 2 (🍝 Pranzo, verde), ognuna con proprio stato/bottone/form. Avviso aggiornato con "solo pranzo, solo lezione o entrambi". Verificato con screenshot (entrambi i bottoni presenti).
 - NOTA: sul live apparirà solo dopo Save to GitHub + deploy (Render/Vercel).
+
+## SETTIMANA DI NATALE 21-27/12 (10 Dic 2026)
+- Lun 21, mar 22, mer 23: orario normale (nessuna modifica).
+- Gio 24: SOLO lezione 08:30 (17:30 e 20:15 bloccate con messaggio "Buona Vigilia").
+- Ven 25 e sab 26: chiuso ("Palestra chiusa per le feste! Ci vediamo domenica 27...").
+- Dom 27: lezione speciale Circuito Detox 11:00 già in programma (una tantum), prenotabile da tutti nel calendario; le 9 prenotazioni già fatte sul live via popup Natale sono prenotazioni normali e appaiono automaticamente.
+- Backend: guard in POST /bookings dopo pausa estiva (24/12 orario != 08:30 → 400; 25-26/12 → 400). Frontend prenota.tsx: getLessonsForDate e findFirstAvailableDay filtrano 25-26/12 (vuoto) e 24/12 (solo 08:30).
+- TESTATO curl: 24/12 17:30 bloccata ✓, 24/12 08:30 passa il blocco natale ✓, 25-26/12 chiusi ✓.
+- Stato live al momento: natale v2 deployata, pranzo 4 pren/5 coperti, lezione 9 prenotati.
