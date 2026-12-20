@@ -23,7 +23,7 @@ import { requestPopup, releasePopup } from '../utils/popupQueue';
  * - NuoviOrariBanner: banner in evidenza nella home, apre lo schema consultabile.
  */
 
-const IMG_URL = '/orari-invernali-2026.png?v=3';
+const IMG_URL = '/orari-invernali-2026.png?v=4';
 const IMG_RATIO = 1375 / 768;
 const SEEN_KEY = 'nuovi_orari_2026_popup_seen';
 
