@@ -128,6 +128,7 @@ class ActivityType(str, Enum):
     ACQUAPOWER = "acquapower"
     ACQUAGAG = "acquagag"
     TABATA = "tabata"
+    POWER_FUNK = "power_funk"
 
 class UserRole(str, Enum):
     ADMIN = "admin"
@@ -8949,6 +8950,19 @@ async def startup_event():
             cache.invalidate("all_lessons")
         await db.migrations.insert_one({"nome": "natale_reset_v2", "eseguita_il": now_rome()})
         logger.info(f"[NATALE] Reset v2: {len(vecchie)} prenotazioni pranzo azzerate (archiviate), {len(old_bk)} booking lezione rimossi, lezione speciale 27/12 pronta")
+
+    # Migrazione one-off: POWER FUNK con Luca, ogni sabato 11:00 dal 9 gennaio 2027
+    if not await db.migrations.find_one({"nome": "power_funk_sabato"}):
+        if not await db.lessons.find_one({"giorno": "sabato", "orario": "11:00", "tipo_attivita": "power_funk"}):
+            await db.lessons.insert_one({
+                "giorno": "sabato", "orario": "11:00", "tipo_attivita": "power_funk",
+                "coach": "Luca",
+                "descrizione": "Allenamento funzionale con esercizi dinamici e progressivi per forza, resistenza e coordinazione",
+                "data_inizio": "2027-01-09", "data_specifica": None,
+            })
+            cache.invalidate("all_lessons")
+        await db.migrations.insert_one({"nome": "power_funk_sabato", "eseguita_il": now_rome()})
+        logger.info("[POWER FUNK] Lezione sabato 11:00 con Luca inserita, attiva dal 2027-01-09")
 
     # Migrazione one-off: azzera prenotazioni della vecchia visita del 17/10 (nuova data 7/11)
     if not await db.migrations.find_one({"nome": "visita_reset_7nov"}):

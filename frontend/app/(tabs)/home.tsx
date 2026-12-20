@@ -31,6 +31,7 @@ import { GiochiSbloccatiPopup } from '../../src/components/GiochiSbloccatiPopup'
 import { VincitoriMesePopup } from '../../src/components/VincitoriMesePopup';
 import { QuotaDaSaldarePopup } from '../../src/components/QuotaDaSaldarePopup';
 import { NataleEventoPopup, NataleBanner } from '../../src/components/NataleEvento';
+import { Novita2027Popup, Novita2027Banner } from '../../src/components/Novita2027';
 import { FONTS, glow } from '../../src/theme';
 import { requestPopup, releasePopup } from '../../src/utils/popupQueue';
 import { CountUp } from '../../src/components/CountUp';
@@ -1116,6 +1117,7 @@ export default function HomeScreen() {
 
         {/* PROMO NUOVA LEZIONE TABATA */}
         {!isAdmin && <NataleBanner />}
+        {!isAdmin && <Novita2027Banner />}
 
         {/* BANNER CERTIFICATO MEDICO (solo clienti senza certificato valido) */}
         <CertificatoBanner />
@@ -1131,6 +1133,9 @@ export default function HomeScreen() {
 
         {/* Pranzo di Natale 2027: popup volantino (solo clienti) */}
         {!isAdmin && <NataleEventoPopup />}
+
+        {/* Novità 2027: Power Funk + Nutrizionista (una volta, solo clienti) */}
+        {!isAdmin && <Novita2027Popup />}
 
         {/* Visita medica - certificato non agonistico */}
         <VisitaMedicaBanner />

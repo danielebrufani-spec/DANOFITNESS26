@@ -1053,3 +1053,9 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 - Problema: il calendario del tab Prenota mostra SOLO lun-sab (domenica esclusa!) → la lezione speciale del 27/12 non appariva mai in elenco.
 - Fix: nuovo componente NataleLezioneCard (in NataleEvento.tsx) montato in prenota.tsx sopra il calendario: "🎄 LEZIONE SPECIALE DI NATALE — Circuito Detox · Domenica 27/12 ore 11:00 · aperta a tutti!" con bottone PRENOTA/Annulla (usa createBooking/cancelBooking + stato da /natale/mia). Visibile fino al 27/12 compreso.
 - Verificato con screenshot nella settimana di Natale (pod al 20/12): card presente e prenotabile, GIO 24 mostra solo la 8:30, VEN 25 "nessuna lezione".
+
+## NOVITÀ 2027: POWER FUNK + NUTRIZIONISTA (20 Dic 2026)
+- Richiesta: lezione Power Funk ogni sabato 11:00 con coach Luca dal 9/1/2027 + popup Home con scheda di Luca (foto+presentazione) + info nutrizionista dott. Michele Cipiciani (venerdì pomeriggio presso la scuola, su prenotazione, info dal Maestro). Scelte utente: NO push reale, SÌ bottone WhatsApp.
+- Backend: ActivityType.POWER_FUNK aggiunto; migrazione one-off "power_funk_sabato" crea la lezione (sabato/11:00/power_funk/Luca, data_inizio 2027-01-09). Il sabato prima era vuoto: ora appare nel calendario dal 9/1.
+- Frontend: constants.ts → voce 'power_funk' (nome, icona, colore #FF9100, immagine funzionale) + COURSE_IMAGES. NUOVO Novita2027.tsx: Novita2027Popup (popupQueue 'novita-2027', localStorage 'novita2027_visto' = una volta sola) + Novita2027Banner sempre in Home + modal con scheda Luca (foto pubblica customer-assets dc6cd852d27bcd69_luca%20ubaldi.webp, presentazione, box orario) e scheda nutrizionista con bottone WhatsApp "CHIEDI AL MAESTRO" (wa.me 393395020625 precompilato). Montati in home.tsx solo !isAdmin.
+- TESTATO: migrazione ok (lezione power_funk sabato 11:00 dal 2027-01-09 via API), screenshot popup completo (scheda Luca + nutrizionista + wa btn + banner dietro).
