@@ -32,6 +32,7 @@ import {
 } from '../../src/utils/constants';
 import { FONTS } from '../../src/theme';
 import { PausaEstivaScreen, pausaEstivaInCorso, isDataInPausa } from '../../src/components/PausaEstiva';
+import { NataleLezioneCard } from '../../src/components/NataleEvento';
 
 // Get current booking week (Monday to Saturday)
 // Bookings for next week open ONLY on Sunday at 9:00 AM Rome time
@@ -692,6 +693,9 @@ export default function PrenotaScreen() {
           <Ionicons name="chevron-forward" size={18} color="#FF4D6D" />
         </TouchableOpacity>
       )}
+
+      {/* Lezione speciale di Natale 27/12 (il calendario mostra solo lun-sab) */}
+      <NataleLezioneCard />
 
       {/* Week Date Selector (Mon-Sat only) */}
       <View style={styles.dateSelector}>

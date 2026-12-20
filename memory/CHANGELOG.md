@@ -1048,3 +1048,8 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 - Backend: guard in POST /bookings dopo pausa estiva (24/12 orario != 08:30 → 400; 25-26/12 → 400). Frontend prenota.tsx: getLessonsForDate e findFirstAvailableDay filtrano 25-26/12 (vuoto) e 24/12 (solo 08:30).
 - TESTATO curl: 24/12 17:30 bloccata ✓, 24/12 08:30 passa il blocco natale ✓, 25-26/12 chiusi ✓.
 - Stato live al momento: natale v2 deployata, pranzo 4 pren/5 coperti, lezione 9 prenotati.
+
+## CARD LEZIONE SPECIALE NEL TAB PRENOTA (20 Dic 2026)
+- Problema: il calendario del tab Prenota mostra SOLO lun-sab (domenica esclusa!) → la lezione speciale del 27/12 non appariva mai in elenco.
+- Fix: nuovo componente NataleLezioneCard (in NataleEvento.tsx) montato in prenota.tsx sopra il calendario: "🎄 LEZIONE SPECIALE DI NATALE — Circuito Detox · Domenica 27/12 ore 11:00 · aperta a tutti!" con bottone PRENOTA/Annulla (usa createBooking/cancelBooking + stato da /natale/mia). Visibile fino al 27/12 compreso.
+- Verificato con screenshot nella settimana di Natale (pod al 20/12): card presente e prenotabile, GIO 24 mostra solo la 8:30, VEN 25 "nessuna lezione".

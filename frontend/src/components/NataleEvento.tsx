@@ -345,6 +345,57 @@ export const NataleBanner: React.FC = () => {
   );
 };
 
+export const NataleLezioneCard: React.FC = () => {
+  const [stato, setStato] = useState<Stato | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const carica = useCallback(() => {
+    apiService.getNataleMia().then((r) => setStato(r.data)).catch(() => {});
+  }, []);
+  useEffect(() => { carica(); }, [carica]);
+
+  if (!stato?.lezione || stato.evento_passato) return null;
+  const lez = stato.lezione;
+
+  const prenotaL = async () => {
+    setErr('');
+    setBusy(true);
+    try {
+      await apiService.createBooking({ lesson_id: lez.lesson_id, data_lezione: '2026-12-27' });
+      carica();
+    } catch (e: any) {
+      setErr(e?.response?.data?.detail || 'Errore, riprova!');
+    } finally { setBusy(false); }
+  };
+
+  const annullaL = async () => {
+    if (!lez.booking_id) return;
+    setBusy(true);
+    try { await apiService.cancelBooking(lez.booking_id); carica(); } catch {} finally { setBusy(false); }
+  };
+
+  return (
+    <View style={s.cardLezCal} testID="natale-lezione-card">
+      <View style={{ flex: 1 }}>
+        <Text style={s.cardLezCalTitolo}>🎄 LEZIONE SPECIALE DI NATALE</Text>
+        <Text style={s.cardLezCalSub}>Circuito Detox · Domenica 27/12 ore 11:00 · aperta a tutti!</Text>
+        {!!err && <Text style={s.cardLezCalErr} testID="natale-lezione-card-errore">{err}</Text>}
+        {lez.prenotata && <Text style={s.cardLezCalOk} testID="natale-lezione-card-ok">✅ Sei prenotato!</Text>}
+      </View>
+      {lez.prenotata ? (
+        <TouchableOpacity style={s.cardLezCalAnnulla} onPress={annullaL} disabled={busy} testID="natale-lezione-card-annulla">
+          <Text style={s.cardLezCalAnnullaText}>Annulla</Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity style={s.cardLezCalBtn} onPress={prenotaL} disabled={busy} testID="natale-lezione-card-btn">
+          {busy ? <ActivityIndicator color="#FFF" size="small" /> : <Text style={s.cardLezCalBtnText}>PRENOTA</Text>}
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+};
+
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 14 },
   flyerCard: {
@@ -423,6 +474,19 @@ const s = StyleSheet.create({
   prorogaBadge: { backgroundColor: 'rgba(255,179,0,0.15)', borderWidth: 1.5, borderColor: '#FFB300', borderRadius: 12, padding: 10, marginTop: 10, width: '100%' },
   prorogaText: { color: '#FFD54F', fontSize: 12, fontWeight: '800', textAlign: 'center', lineHeight: 18 },
   formNota: { color: '#A5D6A7', fontSize: 12.5, fontWeight: '700', textAlign: 'center', marginBottom: 4 },
+  cardLezCal: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: 'rgba(21,101,192,0.18)', borderWidth: 1.5, borderColor: '#42A5F5',
+    borderRadius: 14, padding: 12, marginHorizontal: 16, marginBottom: 10,
+  },
+  cardLezCalTitolo: { color: '#FFD700', fontSize: 13.5, fontWeight: '900', letterSpacing: 0.5 },
+  cardLezCalSub: { color: '#E8E2D5', fontSize: 11.5, marginTop: 2 },
+  cardLezCalOk: { color: '#81C784', fontSize: 12, fontWeight: '900', marginTop: 4 },
+  cardLezCalErr: { color: '#EF9A9A', fontSize: 11, fontWeight: '700', marginTop: 4 },
+  cardLezCalBtn: { backgroundColor: '#1565C0', borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18 },
+  cardLezCalBtnText: { color: '#FFF', fontSize: 12, fontWeight: '900', letterSpacing: 0.5 },
+  cardLezCalAnnulla: { backgroundColor: 'rgba(198,40,40,0.2)', borderWidth: 1, borderColor: '#C62828', borderRadius: 999, paddingVertical: 9, paddingHorizontal: 14 },
+  cardLezCalAnnullaText: { color: '#EF9A9A', fontSize: 11.5, fontWeight: '800' },
   banner: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(198,40,40,0.16)',
     borderWidth: 1.5, borderColor: '#C62828', borderRadius: 16, padding: 14, marginBottom: 14,
