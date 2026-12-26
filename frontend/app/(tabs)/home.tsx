@@ -30,7 +30,7 @@ import { VisitaMedicaBanner, VisitaMedicaAdminBanner } from '../../src/component
 import { GiochiSbloccatiPopup } from '../../src/components/GiochiSbloccatiPopup';
 import { VincitoriMesePopup } from '../../src/components/VincitoriMesePopup';
 import { QuotaDaSaldarePopup } from '../../src/components/QuotaDaSaldarePopup';
-import { NataleEventoPopup, NataleBanner } from '../../src/components/NataleEvento';
+import { NataleEventoPopup } from '../../src/components/NataleEvento';
 import { Novita2027Popup, Novita2027Banner, PowerFunkCountdown } from '../../src/components/Novita2027';
 import { ChiusurePopup } from '../../src/components/ChiusureAvviso';
 import { FONTS, glow } from '../../src/theme';
@@ -1117,7 +1117,6 @@ export default function HomeScreen() {
         <NuoviOrariBanner />
 
         {/* PROMO NUOVA LEZIONE TABATA */}
-        {!isAdmin && <NataleBanner />}
         {!isAdmin && <Novita2027Banner />}
         {!isAdmin && <PowerFunkCountdown />}
 

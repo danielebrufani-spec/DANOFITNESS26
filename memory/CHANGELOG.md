@@ -1076,3 +1076,8 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 - Frontend: NUOVO ChiusureManager.tsx (tab Orari admin, sopra il gestore lezioni: date picker, tipo, messaggio facoltativo, box di conferma, lista con cestino). NUOVO ChiusureAvviso.tsx → ChiusurePopup (popupQueue 'chiusure', chiusure dei prossimi 30 giorni, localStorage 'chiusure_viste' con chiavi data|tipo: riappare solo se c'è una chiusura nuova/cambiata). Novita2027.tsx → PowerFunkCountdown (giorni/ore/min al 9/1/2027 11:00, sparisce dopo l'inizio, nessun bottone). prenota.tsx legge le chiusure dall'API (niente più date hardcoded), mostra "Palestra chiusa" + messaggio e nota "Solo lezione della mattina". home.tsx: popup + countdown solo !isAdmin; notifica date bloccate con tipo.
 - TESTATO: curl + orario simulato lato backend (validazioni, 403 non-admin, flusso conferma/archivio, prenotazioni settimane 28/12 e 4/1, Power Funk 9/1 prenotabile); testing agent iteration_22: frontend 100% (popup, una-volta-sola, riapparizione con nuova chiusura, countdown, prenota con orologio simulato, pannello admin CRUD + conferma). Dati di test puliti.
 - NOTA: Metro gira in CI mode nel preview → dopo modifiche UI serve `sudo supervisorctl restart frontend`.
+
+
+## RIMOSSO BANNER PRANZO DI NATALE DALLA HOME (26 Dic 2026)
+- Richiesta utente: togliere dalla Home la card del pranzo di Natale. Rimosso <NataleBanner /> e relativo import da home.tsx (il componente resta in NataleEvento.tsx; pagina admin "Pranzo Natale" in Altro e card lezione speciale nel tab Prenota NON toccate; il popup volantino era già spento dalla scadenza del 19/12).
+- Verificato con screenshot Home cliente: nessun testo Natale/Pranzo, banner Novità 2027 e countdown Power Funk presenti.
