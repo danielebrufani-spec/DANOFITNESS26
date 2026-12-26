@@ -1081,3 +1081,9 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 ## RIMOSSO BANNER PRANZO DI NATALE DALLA HOME (26 Dic 2026)
 - Richiesta utente: togliere dalla Home la card del pranzo di Natale. Rimosso <NataleBanner /> e relativo import da home.tsx (il componente resta in NataleEvento.tsx; pagina admin "Pranzo Natale" in Altro e card lezione speciale nel tab Prenota NON toccate; il popup volantino era già spento dalla scadenza del 19/12).
 - Verificato con screenshot Home cliente: nessun testo Natale/Pranzo, banner Novità 2027 e countdown Power Funk presenti.
+
+
+## POPUP AUGURI BUON ANNO 2027 (26 Dic 2026)
+- Richiesta: popup di auguri con coriandoli alla prima apertura dell'app nel 2027.
+- NUOVO src/components/BuonAnno.tsx → BuonAnnoPopup: popupQueue 'buon-anno-2027', visibile solo dall'1 al 15 gennaio 2027 (costanti DAL/AL), una volta per cliente (localStorage 'buon_anno_2027_visto'), coriandoli via ConfettiBurst esistente, saluto col nome del cliente, bottone "INIZIAMO IL 2027". Montato in home.tsx solo !isAdmin. Testo auguri nel componente (modificabile).
+- TESTATO con Playwright + orologio simulato: 26/12 assente ✓, 01/01/2027 presente con coriandoli ✓, non riappare dopo la chiusura ✓, 16/01 assente ✓.

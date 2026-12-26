@@ -33,6 +33,7 @@ import { QuotaDaSaldarePopup } from '../../src/components/QuotaDaSaldarePopup';
 import { NataleEventoPopup } from '../../src/components/NataleEvento';
 import { Novita2027Popup, Novita2027Banner, PowerFunkCountdown } from '../../src/components/Novita2027';
 import { ChiusurePopup } from '../../src/components/ChiusureAvviso';
+import { BuonAnnoPopup } from '../../src/components/BuonAnno';
 import { FONTS, glow } from '../../src/theme';
 import { requestPopup, releasePopup } from '../../src/utils/popupQueue';
 import { CountUp } from '../../src/components/CountUp';
@@ -1122,6 +1123,9 @@ export default function HomeScreen() {
 
         {/* BANNER CERTIFICATO MEDICO (solo clienti senza certificato valido) */}
         <CertificatoBanner />
+
+        {/* Auguri di buon anno con coriandoli (una volta, dall'1 al 15 gennaio 2027, solo clienti) */}
+        {!isAdmin && <BuonAnnoPopup />}
 
         {/* Popup giochi sbloccati dopo l'allenamento */}
         <GiochiSbloccatiPopup />
