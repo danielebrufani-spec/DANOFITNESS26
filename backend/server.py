@@ -22,6 +22,9 @@ import random
 import time
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from quiz_domande import QUIZ_PER_CATEGORIA, CATEGORIE_INFO, CATEGORIE
+from propositi_catalogo import PROPOSITI_ANNO, PROPOSITI_FINE, PROPOSITI_LIVELLI, PROPOSITI_OBIETTIVI
+from collections import Counter, defaultdict
+from pymongo.errors import DuplicateKeyError
 from pywebpush import webpush, WebPushException
 
 
@@ -4233,6 +4236,7 @@ async def process_lessons_after_30min():
                         logger.info(f"[SCHEDULER-STREAK] +{streak_res['bonus_awarded']} biglietti a user {user_id} (streak={streak_res.get('streak')})")
                 except Exception as exc:
                     logger.warning(f"[SCHEDULER-STREAK] Errore streak bonus user {user_id}: {exc}")
+                await propositi_dopo_lezione(user_id)
 
 async def process_day_automatically():
     """Backup midnight processing for any missed bookings"""
@@ -4293,6 +4297,7 @@ async def process_day_automatically():
                     logger.info(f"[BACKUP-STREAK] +{streak_res['bonus_awarded']} biglietti a user {user_id}")
             except Exception as exc:
                 logger.warning(f"[BACKUP-STREAK] Errore streak bonus user {user_id}: {exc}")
+            await propositi_dopo_lezione(user_id)
         else:
             # Cerca abbonamento a TEMPO (mensile, trimestrale, annuale)
             sub_tempo = await db.subscriptions.find_one({
@@ -4316,6 +4321,7 @@ async def process_day_automatically():
                         logger.info(f"[BACKUP-STREAK] +{streak_res['bonus_awarded']} biglietti a user {user_id}")
                 except Exception as exc:
                     logger.warning(f"[BACKUP-STREAK] Errore streak bonus user {user_id}: {exc}")
+                await propositi_dopo_lezione(user_id)
     
     total_processed = processed + processed_tempo
     logger.info(f"[SCHEDULER] Processed {processed} pacchetto + {processed_tempo} tempo = {total_processed} for {yesterday}")
@@ -8647,6 +8653,218 @@ async def admin_delete_certificate(user_id: str, admin_user: dict = Depends(get_
     return {"success": True}
 
 
+# ==================== BUONI PROPOSITI 2027 ====================
+PROPOSITI_BY_ID = {o["id"]: o for o in PROPOSITI_OBIETTIVI}
+PROPOSITI_PREMI = {l["livello"]: l["premio"] for l in PROPOSITI_LIVELLI}
+
+
+class PropositoScegliPayload(BaseModel):
+    obiettivo_id: str
+
+
+def _propositi_valore(ob: dict, bookings: list) -> int:
+    """Avanzamento di un obiettivo calcolato sulle lezioni fatte dal giorno della scelta."""
+    def att(b):
+        return (b.get("lesson_data") or {}).get("tipo_attivita") or ""
+
+    def ora(b):
+        return (b.get("lesson_data") or {}).get("orario") or ""
+
+    m = ob["metrica"]
+    if m == "lezioni":
+        return len(bookings)
+    if m == "mattina":
+        return sum(1 for b in bookings if ora(b) and ora(b) < ORARIO_FINE_MATTINA)
+    if m == "attivita":
+        return sum(1 for b in bookings if att(b) == ob["attivita"])
+    if m == "attivita_diverse":
+        return len({att(b) for b in bookings if att(b)})
+    if m == "stessa_attivita":
+        return max(Counter(att(b) for b in bookings if att(b)).values(), default=0)
+    if m == "doppiette":
+        return sum(1 for n in Counter(b["data_lezione"] for b in bookings).values() if n >= 2)
+    if m == "settimane":
+        periodi = Counter(tuple(date.fromisoformat(b["data_lezione"]).isocalendar()[:2]) for b in bookings)
+    else:  # mesi
+        periodi = Counter(b["data_lezione"][:7] for b in bookings)
+    return sum(1 for n in periodi.values() if n >= ob["min"])
+
+
+def _propositi_dopo_scelta(bookings: list, scelta: dict) -> list:
+    """Valgono solo le lezioni iniziate dopo il momento della scelta."""
+    ora = scelta["scelto_at"].strftime("%H:%M")
+    return [
+        b for b in bookings
+        if b["data_lezione"] > scelta["scelto_il"] or ((b.get("lesson_data") or {}).get("orario") or "") > ora
+    ]
+
+
+async def propositi_verifica(user_id: str):
+    """Se l'obiettivo attivo è raggiunto lo segna e accredita i biglietti (idempotente). Ritorna (doc, valore attivo)."""
+    doc = await db.propositi.find_one({"user_id": user_id})
+    scelte = (doc or {}).get("scelte") or []
+    if not scelte or scelte[-1].get("raggiunto_il"):
+        return doc, 0
+    attiva = scelte[-1]
+    ob = PROPOSITI_BY_ID.get(attiva["obiettivo_id"])
+    if not ob:
+        return doc, 0
+    bookings = await db.bookings.find(
+        {"user_id": user_id, "lezione_scalata": True, "data_lezione": {"$gte": attiva["scelto_il"], "$lte": PROPOSITI_FINE}},
+        {"data_lezione": 1, "lesson_data": 1, "_id": 0},
+    ).to_list(2000)
+    valore = _propositi_valore(ob, _propositi_dopo_scelta(bookings, attiva))
+    if valore < ob["target"]:
+        return doc, valore
+    now = now_rome()
+    premio = PROPOSITI_PREMI[ob["livello"]]
+    mese = now.strftime("%Y-%m")
+    res = await db.propositi.update_one(
+        {"user_id": user_id, "scelte": {"$elemMatch": {"livello": ob["livello"], "raggiunto_il": None}}},
+        {"$set": {
+            "scelte.$.raggiunto_il": now.strftime("%Y-%m-%d"), "scelte.$.raggiunto_at": now,
+            "scelte.$.biglietti": premio, "scelte.$.mese_biglietti": mese, "updated_at": now,
+        }},
+    )
+    if res.modified_count:
+        await db.wheel_tickets.update_one({"user_id": user_id, "mese": mese}, {"$inc": {"biglietti": premio}}, upsert=True)
+        logger.info(f"[PROPOSITI] Livello {ob['livello']} raggiunto da user {user_id}: +{premio} biglietti")
+    return await db.propositi.find_one({"user_id": user_id}), valore
+
+
+async def propositi_dopo_lezione(user_id: str):
+    try:
+        await propositi_verifica(user_id)
+    except Exception as exc:
+        logger.warning(f"[PROPOSITI] Errore verifica user {user_id}: {exc}")
+
+
+def _propositi_out(doc: Optional[dict], valore_attivo: int) -> dict:
+    scelte = {s["livello"]: s for s in (doc or {}).get("scelte") or []}
+    completati = sum(1 for s in scelte.values() if s.get("raggiunto_il"))
+    da_scegliere = completati + 1 if len(scelte) == completati and completati < len(PROPOSITI_LIVELLI) else None
+    livelli = []
+    for liv in PROPOSITI_LIVELLI:
+        n = liv["livello"]
+        s = scelte.get(n)
+        item = {"livello": n, "nome": liv["nome"], "premio": liv["premio"], "stato": "bloccato",
+                "obiettivo": None, "progresso": None, "scelto_il": None, "raggiunto_il": None, "opzioni": []}
+        if s:
+            ob = PROPOSITI_BY_ID.get(s["obiettivo_id"]) or {"id": s["obiettivo_id"], "titolo": "Obiettivo", "descrizione": "", "target": 1}
+            fatto = bool(s.get("raggiunto_il"))
+            item.update(
+                stato="completato" if fatto else "attivo",
+                obiettivo={"id": ob["id"], "titolo": ob["titolo"], "descrizione": ob["descrizione"]},
+                progresso={"valore": ob["target"] if fatto else min(valore_attivo, ob["target"]), "target": ob["target"]},
+                scelto_il=s["scelto_il"], raggiunto_il=s.get("raggiunto_il"),
+            )
+        elif n == da_scegliere:
+            item["stato"] = "da_scegliere"
+            item["opzioni"] = [
+                {"id": o["id"], "titolo": o["titolo"], "descrizione": o["descrizione"], "target": o["target"]}
+                for o in PROPOSITI_OBIETTIVI if o["livello"] == n
+            ]
+        livelli.append(item)
+    return {
+        "anno": PROPOSITI_ANNO,
+        "aperto": today_rome() <= PROPOSITI_FINE,
+        "fine": PROPOSITI_FINE,
+        "livelli": livelli,
+        "completati": completati,
+        "biglietti_vinti": sum(s.get("biglietti", 0) for s in scelte.values() if s.get("raggiunto_il")),
+        "premio_totale": sum(l["premio"] for l in PROPOSITI_LIVELLI),
+    }
+
+
+@api_router.get("/propositi/mio")
+async def propositi_mio(current_user: dict = Depends(get_current_user)):
+    doc, valore = await propositi_verifica(str(current_user["_id"]))
+    return _propositi_out(doc, valore)
+
+
+@api_router.post("/propositi/scegli")
+async def propositi_scegli(payload: PropositoScegliPayload, current_user: dict = Depends(get_current_user)):
+    """Sceglie l'obiettivo del livello corrente: scelta definitiva, un obiettivo alla volta."""
+    user_id = str(current_user["_id"])
+    oggi = today_rome()
+    if oggi > PROPOSITI_FINE:
+        raise HTTPException(status_code=400, detail="I Buoni Propositi 2027 sono conclusi")
+    ob = PROPOSITI_BY_ID.get(payload.obiettivo_id)
+    if not ob:
+        raise HTTPException(status_code=404, detail="Obiettivo non trovato")
+    doc, _ = await propositi_verifica(user_id)
+    scelte = (doc or {}).get("scelte") or []
+    if scelte and not scelte[-1].get("raggiunto_il"):
+        raise HTTPException(status_code=400, detail="Hai già un obiettivo attivo: raggiungilo per sbloccare il livello successivo")
+    if len(scelte) >= len(PROPOSITI_LIVELLI):
+        raise HTTPException(status_code=400, detail="Hai già completato tutti i livelli!")
+    if ob["livello"] != len(scelte) + 1:
+        raise HTTPException(status_code=400, detail=f"Ora puoi scegliere solo un obiettivo del livello {len(scelte) + 1}")
+    now = now_rome()
+    nuova = {"livello": ob["livello"], "obiettivo_id": ob["id"], "scelto_il": oggi, "scelto_at": now, "raggiunto_il": None}
+    if not scelte:
+        try:
+            await db.propositi.insert_one({"user_id": user_id, "anno": PROPOSITI_ANNO, "scelte": [nuova], "created_at": now, "updated_at": now})
+        except DuplicateKeyError:
+            raise HTTPException(status_code=409, detail="Hai già scelto il tuo obiettivo")
+    else:
+        res = await db.propositi.update_one(
+            {"user_id": user_id, "scelte": {"$size": len(scelte)}},
+            {"$push": {"scelte": nuova}, "$set": {"updated_at": now}},
+        )
+        if not res.modified_count:
+            raise HTTPException(status_code=409, detail="Hai già scelto il tuo obiettivo")
+    doc, valore = await propositi_verifica(user_id)
+    return _propositi_out(doc, valore)
+
+
+@api_router.get("/propositi/admin/lista")
+async def propositi_admin_lista(admin_user: dict = Depends(get_admin_user)):
+    """Chi ha scelto cosa e a che punto è (sola lettura)."""
+    docs = await db.propositi.find({}).to_list(5000)
+    ids = [ObjectId(d["user_id"]) for d in docs if ObjectId.is_valid(d.get("user_id", ""))]
+    users = await db.users.find({"_id": {"$in": ids}}, {"nome": 1, "cognome": 1}).to_list(5000)
+    nomi = {str(u["_id"]): u for u in users}
+    attivi = {d["user_id"]: d["scelte"][-1] for d in docs if d.get("scelte") and not d["scelte"][-1].get("raggiunto_il")}
+    fatte = defaultdict(list)
+    if attivi:
+        dal = min(a["scelto_il"] for a in attivi.values())
+        cursor = db.bookings.find(
+            {"user_id": {"$in": list(attivi)}, "lezione_scalata": True, "data_lezione": {"$gte": dal, "$lte": PROPOSITI_FINE}},
+            {"user_id": 1, "data_lezione": 1, "lesson_data": 1, "_id": 0},
+        )
+        async for b in cursor:
+            fatte[b["user_id"]].append(b)
+    partecipanti = []
+    for d in docs:
+        uid = d["user_id"]
+        u = nomi.get(uid) or {}
+        scelte = d.get("scelte") or []
+        attivo = None
+        a = attivi.get(uid)
+        ob = PROPOSITI_BY_ID.get(a["obiettivo_id"]) if a else None
+        if ob:
+            attivo = {"livello": ob["livello"], "titolo": ob["titolo"], "descrizione": ob["descrizione"],
+                      "valore": min(_propositi_valore(ob, _propositi_dopo_scelta(fatte[uid], a)), ob["target"]), "target": ob["target"], "scelto_il": a["scelto_il"]}
+        partecipanti.append({
+            "nome": u.get("nome", ""), "cognome": u.get("cognome", ""),
+            "completati": sum(1 for s in scelte if s.get("raggiunto_il")),
+            "biglietti_vinti": sum(s.get("biglietti", 0) for s in scelte if s.get("raggiunto_il")),
+            "raggiunti": [
+                {"livello": s["livello"], "titolo": (PROPOSITI_BY_ID.get(s["obiettivo_id"]) or {}).get("titolo", "Obiettivo"), "raggiunto_il": s["raggiunto_il"]}
+                for s in scelte if s.get("raggiunto_il")
+            ],
+            "attivo": attivo,
+        })
+    partecipanti.sort(key=lambda p: (-p["completati"], -(p["attivo"]["valore"] / p["attivo"]["target"] if p["attivo"] else 0), p["nome"]))
+    return {
+        "totale": len(partecipanti),
+        "percorsi_completati": sum(1 for p in partecipanti if p["completati"] == len(PROPOSITI_LIVELLI)),
+        "biglietti_assegnati": sum(p["biglietti_vinti"] for p in partecipanti),
+        "partecipanti": partecipanti,
+    }
+
+
 # ==================== PRANZO DI NATALE 2027 ====================
 NATALE_DEADLINE = "2026-12-19"
 NATALE_EVENTO_FINE = "2026-12-27"
@@ -8873,6 +9091,7 @@ async def startup_event():
         await db.lessons.create_index("giorno")
         await db.log_ingressi.create_index([("user_id", 1), ("data_lezione", 1)])
         await db.blocked_dates.create_index("data", unique=True)
+        await db.propositi.create_index("user_id", unique=True)
         await db.medals.create_index("user_id")
         await db.wheel_spins.create_index([("user_id", 1), ("data", 1)])
         await db.timer_plays.create_index([("user_id", 1), ("data", 1)])

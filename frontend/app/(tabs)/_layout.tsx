@@ -269,6 +269,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="propositi"
+        options={{
+          title: 'Propositi',
+          href: null, // accessibile dal tab "Altro" (solo admin)
+        }}
+      />
+      <Tabs.Screen
         name="natale"
         options={{
           title: 'Natale',

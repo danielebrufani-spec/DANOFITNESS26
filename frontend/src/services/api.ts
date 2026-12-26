@@ -39,6 +39,35 @@ export interface BlockedDate {
   tipo: 'chiuso' | 'solo_mattina';
 }
 
+export interface PropositoOpzione {
+  id: string;
+  titolo: string;
+  descrizione: string;
+  target: number;
+}
+
+export interface PropositoLivello {
+  livello: number;
+  nome: string;
+  premio: number;
+  stato: 'completato' | 'attivo' | 'da_scegliere' | 'bloccato';
+  obiettivo: { id: string; titolo: string; descrizione: string } | null;
+  progresso: { valore: number; target: number } | null;
+  scelto_il: string | null;
+  raggiunto_il: string | null;
+  opzioni: PropositoOpzione[];
+}
+
+export interface PropositiStato {
+  anno: number;
+  aperto: boolean;
+  fine: string;
+  livelli: PropositoLivello[];
+  completati: number;
+  biglietti_vinti: number;
+  premio_totale: number;
+}
+
 export interface Subscription {
   id: string;
   user_id: string;
@@ -379,6 +408,11 @@ export const apiService = {
   annullaNatale: () => api.delete('/natale/prenota'),
   nataleNonPartecipo: () => api.post('/natale/non-partecipo'),
   getNataleAdminLista: () => api.get('/natale/admin/lista'),
+
+  // Buoni Propositi 2027
+  getPropositi: () => api.get<PropositiStato>('/propositi/mio'),
+  scegliProposito: (obiettivo_id: string) => api.post<PropositiStato>('/propositi/scegli', { obiettivo_id }),
+  getPropositiAdminLista: () => api.get('/propositi/admin/lista'),
   getTimerClassifica: () => api.get('/timer-game/classifica'),
   getUltimaEstrazione: () => api.get('/lottery/ultima-estrazione'),
   spinWheel: () => api.post('/wheel/spin'),

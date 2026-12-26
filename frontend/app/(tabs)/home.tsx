@@ -34,6 +34,7 @@ import { NataleEventoPopup } from '../../src/components/NataleEvento';
 import { Novita2027Popup, Novita2027Banner, PowerFunkCountdown } from '../../src/components/Novita2027';
 import { ChiusurePopup } from '../../src/components/ChiusureAvviso';
 import { BuonAnnoPopup } from '../../src/components/BuonAnno';
+import { PropositiCard } from '../../src/components/Propositi2027';
 import { FONTS, glow } from '../../src/theme';
 import { requestPopup, releasePopup } from '../../src/utils/popupQueue';
 import { CountUp } from '../../src/components/CountUp';
@@ -1120,6 +1121,7 @@ export default function HomeScreen() {
         {/* PROMO NUOVA LEZIONE TABATA */}
         {!isAdmin && <Novita2027Banner />}
         {!isAdmin && <PowerFunkCountdown />}
+        {!isAdmin && <PropositiCard />}
 
         {/* BANNER CERTIFICATO MEDICO (solo clienti senza certificato valido) */}
         <CertificatoBanner />
