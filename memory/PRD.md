@@ -23,6 +23,7 @@ App di fitness per la gestione di lezioni, prenotazioni, abbonamenti e gamificat
 - Login/Registrazione JWT; prova gratuita 7gg con approvazione admin
 - Prenotazione lezioni (circuito, funzionale, pilates, interval step, tabata) + lezioni speciali una tantum; campo `data_inizio` per lezioni ricorrenti attive da una data
 - Chiusure e festività self-service (tab Orari admin → ChiusureManager): giorno "chiuso" o "solo mattina" (<12:00) su db.blocked_dates; prenotazioni esistenti annullate solo dopo conferma (archiviate in bookings_annullate); calendario clienti e POST /bookings leggono solo da lì (NESSUNA data hardcoded); popup clienti automatico per ogni chiusura nuova nei prossimi 30 giorni
+- Buoni Propositi 2027: percorso a 5 livelli (un obiettivo alla volta dal catalogo `propositi_catalogo.py`, scelta definitiva, contano solo le lezioni dopo la scelta), premi 3/3/6/6/12 biglietti lotteria accreditati in automatico, card + modal in Home, lista admin in Altro → PROPOSITI 2027
 - Abbonamenti (pacchetto, mensile, trimestrale, quota stagionale) + insoluti
 - Gamification: Lotteria mensile (3 vincitori, bozza→pubblica, premi congelati per estrazione, premi nuovi = prossima estrazione), Ruota, Quiz 4 categorie, Crono (vinci tra 9.99–10.01s, classifica mensile con tie-break cronologico, vincitore del mese con premio a sorpresa dal Maestro)
 - Popup Home (via popupQueue.ts — OBBLIGATORIO per ogni popup in Home): nuovi orari, visita medica, giochi sbloccati, vincitori del mese (una volta sola, localStorage), avvisi admin self-service
@@ -34,7 +35,7 @@ App di fitness per la gestione di lezioni, prenotazioni, abbonamenti e gamificat
 - Tema Tactical Obsidian / Kinetic Orange
 
 ## Collezioni MongoDB chiave
-`users, lessons, bookings, blocked_dates (chiusure: data, tipo, motivo), bookings_annullate (archivio prenotazioni tolte per chiusura), subscriptions, lottery_prizes (per mese), lottery_winners (estrazioni con snapshot premi + crono_classifica + crono_premio), wheel_tickets, timer_plays, quiz, certificates (GridFS), migrations, activities`
+`users, lessons, bookings, propositi (1 doc per user: scelte[] dei Buoni Propositi 2027), blocked_dates (chiusure: data, tipo, motivo), bookings_annullate (archivio prenotazioni tolte per chiusura), subscriptions, lottery_prizes (per mese), lottery_winners (estrazioni con snapshot premi + crono_classifica + crono_premio), wheel_tickets, timer_plays, quiz, certificates (GridFS), migrations, activities`
 
 ## Credenziali Test
 Vedi `/app/memory/test_credentials.md` (admin: danielebrufani@gmail.com / Mariavittoria23)

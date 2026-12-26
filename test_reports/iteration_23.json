@@ -1,0 +1,23 @@
+{
+  "summary": "Testing completo della feature BUONI PROPOSITI 2027 (backend + frontend). Backend: 16/16 pytest PASS su /app/backend/tests/test_propositi_2027.py che copre stato iniziale, validazioni scegli (401/404/400/estra fields ignorati), regola 'solo lezioni dopo la scelta', idempotenza del premio con 6 GET paralleli (+3 biglietti una sola volta, wheel_tickets del mese incrementato), sblocco livello 2, 4 metriche diverse (lezioni, attivita_diverse, mattina, settimane, attivita power_funk), percorso completo fino al livello 5 con 30 biglietti e nessun livello più sceglibile, admin lista coerente con il cliente di test, 403 cliente su /admin/lista. Frontend: tutti i data-testid principali presenti e funzionanti sia per cliente (popup auto-apertura in coda con regole aperte, 5 opzioni livello 1, lucchetto livelli 2-5, selezione→conferma-box 'definitiva'→INDIETRO, chiusura e NON riapertura dopo reload, card home con 'SCEGLI IL TUO OBIETTIVO') sia per admin (card in /altro visibile, /propositi mostra totale/finiti/biglietti/back, 'vuoto' badge con zero partecipanti, cliente che apre /propositi vede 'no-access'). Admin home non mostra la card propositi. Countdown power-funk e altri popup funzionano regolarmente.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_propositi_2027.py",
+    "/app/test_reports/pytest/pytest_propositi.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Nessun bug trovato. Codice pulito, idempotenza premio gestita bene con filtro $elemMatch sul doc + modified_count prima di accreditare i wheel_tickets. _propositi_dopo_scelta combina correttamente 'data successiva' OR 'stesso giorno e ora successiva'. Admin endpoint protetto correttamente (403 ai client). Suggerimento MINOR (non bloccante): il sort su partecipanti in /admin/lista usa p['attivo']['valore']/target che potrebbe dividere per 0 solo se target=0, ma i target del catalogo sono sempre >=2, quindi ok."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_propositi_2027.py (nuovo file - 16 test pytest)"
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100% dei casi testati (~20 check)"},
+  "test_credentials": "Admin: danielebrufani@gmail.com/Mariavittoria23; Client: testclient_kpi@test.com/Test123456",
+  "seed_data_creation": "Nessun dato residuo lasciato: tutti i booking _test_propositi:true rimossi, doc db.propositi del test client rimosso, wheel_tickets del test client ripristinati allo snapshot iniziale dalle fixture di cleanup.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Il test file /app/backend/tests/test_propositi_2027.py è idempotente: ogni test resetta il doc propositi del client e i suoi _test_propositi bookings prima e dopo. Riutilizzabile come regressione. Nota: il proxy blocca python-urllib UA ma non requests/curl. Nel frontend i popup della home del cliente sono in coda (popupQueue): per raggiungere il modal propositi chiudi nell'ordine i popup Nuovi Orari, Novità 2027, Certificato, Chiusure, Quota.",
+  "rca of the issue": "N/A - feature funzionante end-to-end."
+}
