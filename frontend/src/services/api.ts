@@ -33,6 +33,12 @@ export interface Lesson {
   data_inizio?: string; // YYYY-MM-DD: lezione ricorrente attiva solo da questa data
 }
 
+export interface BlockedDate {
+  data: string; // YYYY-MM-DD
+  motivo: string;
+  tipo: 'chiuso' | 'solo_mattina';
+}
+
 export interface Subscription {
   id: string;
   user_id: string;
@@ -385,8 +391,9 @@ export const apiService = {
   }>('/leaderboard/weekly'),
 
   // Date bloccate
-  getBlockedDates: () => api.get<{data: string; motivo: string}[]>('/blocked-dates'),
-  blockDate: (data: string, motivo: string) => api.post('/admin/block-date', { data, motivo }),
+  getBlockedDates: () => api.get<BlockedDate[]>('/blocked-dates'),
+  blockDate: (data: string, motivo: string, tipo: BlockedDate['tipo'] = 'chiuso', conferma = false) =>
+    api.post('/admin/block-date', { data, motivo, tipo, conferma }),
   unblockDate: (data: string) => api.delete(`/admin/unblock-date/${data}`),
 
   // Annulla/Ripristina lezione singola

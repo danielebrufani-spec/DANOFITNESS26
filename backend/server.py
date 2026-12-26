@@ -630,47 +630,83 @@ async def update_push_token(data: PushTokenUpdate, current_user: dict = Depends(
 
 # ======================== DATE BLOCCATE ========================
 
+ORARIO_FINE_MATTINA = "12:00"
+
 class BlockedDateCreate(BaseModel):
     data: str  # formato YYYY-MM-DD
-    motivo: str
+    motivo: str = ""
+    tipo: str = "chiuso"  # "chiuso" | "solo_mattina"
+    conferma: bool = False
 
 @api_router.get("/blocked-dates")
 async def get_blocked_dates(current_user: dict = Depends(get_current_user)):
-    """Ritorna tutte le date bloccate future"""
-    today = now_rome().strftime("%Y-%m-%d")
+    """Ritorna le chiusure dal lunedì della settimana corrente in poi"""
+    now = now_rome()
+    today = now.strftime("%Y-%m-%d")
     cached = cache.get(f"blocked_dates_{today}")
     if cached is not None:
         return cached
-    blocked = await db.blocked_dates.find({"data": {"$gte": today}}).to_list(100)
-    result = [{"data": b["data"], "motivo": b["motivo"]} for b in blocked]
+    da = (now - timedelta(days=now.weekday())).strftime("%Y-%m-%d")
+    blocked = await db.blocked_dates.find({"data": {"$gte": da}}).sort("data", 1).to_list(200)
+    result = [{"data": b["data"], "motivo": b.get("motivo") or "", "tipo": b.get("tipo", "chiuso")} for b in blocked]
     cache.set(f"blocked_dates_{today}", result, 60)
     return result
 
 @api_router.post("/admin/block-date")
 async def block_date(blocked: BlockedDateCreate, admin_user: dict = Depends(get_admin_user)):
-    """Blocca una data per le prenotazioni"""
-    # Controlla se già bloccata
-    existing = await db.blocked_dates.find_one({"data": blocked.data})
-    if existing:
-        return {"message": f"Data {blocked.data} già bloccata"}
-    
-    await db.blocked_dates.insert_one({
-        "data": blocked.data,
-        "motivo": blocked.motivo,
-        "created_at": now_rome(),
-        "created_by": str(admin_user["_id"])
-    })
-    
-    # Invalida cache date bloccate
+    """Chiude una data (tutto il giorno o solo pomeriggio/sera). Con prenotazioni esistenti serve conferma."""
+    if blocked.tipo not in ("chiuso", "solo_mattina"):
+        raise HTTPException(status_code=400, detail="Tipo di chiusura non valido")
+    try:
+        datetime.strptime(blocked.data, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Data non valida")
+    now = now_rome()
+    today = now.strftime("%Y-%m-%d")
+    if blocked.data < today:
+        raise HTTPException(status_code=400, detail="Puoi chiudere solo date da oggi in poi")
+
+    lessons = {str(l["_id"]): l for l in await get_cached_lessons()}
+
+    def orario_di(b):
+        return (b.get("lesson_data") or lessons.get(b.get("lesson_id")) or {}).get("orario", "")
+
+    bookings = await db.bookings.find({"data_lezione": blocked.data}).to_list(1000)
+    if blocked.tipo == "solo_mattina":
+        bookings = [b for b in bookings if orario_di(b) >= ORARIO_FINE_MATTINA]
+    if blocked.data == today:
+        bookings = [b for b in bookings if orario_di(b) > now.strftime("%H:%M")]
+
+    if bookings and not blocked.conferma:
+        ids = [ObjectId(b["user_id"]) for b in bookings if ObjectId.is_valid(b.get("user_id", ""))]
+        users = await db.users.find({"_id": {"$in": ids}}, {"nome": 1, "cognome": 1}).to_list(1000)
+        nomi = {str(u["_id"]): f"{u.get('nome', '')} {u.get('cognome', '')}".strip() for u in users}
+        dettaglio = sorted(
+            [{"nome": nomi.get(b.get("user_id"), "Cliente"), "orario": orario_di(b)} for b in bookings],
+            key=lambda x: (x["orario"], x["nome"]),
+        )
+        return {"richiede_conferma": True, "prenotazioni": len(bookings), "dettaglio": dettaglio}
+
+    if bookings:
+        await db.bookings_annullate.insert_many(
+            [dict(b, annullata_il=now, annullata_per=f"chiusura {blocked.data} ({blocked.tipo})") for b in bookings]
+        )
+        await db.bookings.delete_many({"_id": {"$in": [b["_id"] for b in bookings]}})
+
+    await db.blocked_dates.update_one(
+        {"data": blocked.data},
+        {
+            "$set": {"motivo": blocked.motivo.strip(), "tipo": blocked.tipo, "updated_at": now},
+            "$setOnInsert": {"created_at": now, "created_by": str(admin_user["_id"])},
+        },
+        upsert=True,
+    )
     cache.invalidate_prefix("blocked_dates_")
-    
-    # Cancella eventuali prenotazioni esistenti per quella data
-    result = await db.bookings.delete_many({"data_lezione": blocked.data})
-    
     return {
-        "message": f"Data {blocked.data} bloccata",
+        "message": f"Data {blocked.data} chiusa",
         "motivo": blocked.motivo,
-        "prenotazioni_cancellate": result.deleted_count
+        "tipo": blocked.tipo,
+        "prenotazioni_cancellate": len(bookings),
     }
 
 @api_router.delete("/admin/unblock-date/{data}")
@@ -2092,22 +2128,6 @@ async def create_booking(data: BookingCreate, current_user: dict = Depends(get_c
             detail="🏖️ Pausa estiva! Le attività riprendono lunedì 7 settembre con la nuova stagione invernale. Le prenotazioni riaprono domenica 6/9 alle 9:00."
         )
 
-    # CHIUSURE NATALIZIE 2026: gio 24 solo lezione 08:30, ven 25 e sab 26 chiuso
-    if data.data_lezione == "2026-12-24" and lesson.get("orario") != "08:30":
-        raise HTTPException(status_code=400, detail="🎄 Giovedì 24 dicembre c'è solo la lezione delle 8:30! Buona Vigilia! 🎅")
-    if data.data_lezione in ("2026-12-25", "2026-12-26"):
-        raise HTTPException(status_code=400, detail="🎄 Palestra chiusa per le feste! Ci vediamo domenica 27 alla lezione speciale di Natale 💪🎅")
-
-    # CAPODANNO/EPIFANIA 2027: gio 31/12 solo 08:30, ven 1 e sab 2 chiuso, mar 5 solo mattina, mer 6 chiuso
-    if data.data_lezione == "2026-12-31" and lesson.get("orario") != "08:30":
-        raise HTTPException(status_code=400, detail="🥂 Giovedì 31 dicembre c'è solo la lezione delle 8:30! Buon Capodanno! 🎆")
-    if data.data_lezione in ("2027-01-01", "2027-01-02"):
-        raise HTTPException(status_code=400, detail="🎆 Palestra chiusa per le feste! Si riparte lunedì 4 gennaio. Buon Anno! 💪")
-    if data.data_lezione == "2027-01-05" and lesson.get("orario", "") >= "12:00":
-        raise HTTPException(status_code=400, detail="🧦 Martedì 5 gennaio c'è solo la lezione della mattina! Buona Befana!")
-    if data.data_lezione == "2027-01-06":
-        raise HTTPException(status_code=400, detail="🧦 Palestra chiusa per l'Epifania! Si riparte giovedì 7 gennaio 💪")
-    
     # CHECK CERTIFICATO MEDICO: blocco prenotazioni dopo 30gg di tolleranza
     _cert = await db.medical_certificates.find_one({"user_id": user_id})
     _blocco = _cert_blocco_info(current_user, _cert)
@@ -2128,14 +2148,16 @@ async def create_booking(data: BookingCreate, current_user: dict = Depends(get_c
             detail=f"Lezione annullata: {cancelled.get('motivo', 'Lezione sospesa')}"
         )
     
-    # CHECK DATA BLOCCATA
+    # CHECK CHIUSURE (giorno chiuso o solo lezioni della mattina)
     blocked = await db.blocked_dates.find_one({"data": data.data_lezione})
     if blocked:
-        raise HTTPException(
-            status_code=400, 
-            detail=f"⚠️ Prenotazioni chiuse per questa data: {blocked.get('motivo', 'Lezione sospesa')}"
-        )
-    
+        motivo = blocked.get("motivo") or ""
+        if blocked.get("tipo") == "solo_mattina":
+            if lesson.get("orario", "") >= ORARIO_FINE_MATTINA:
+                raise HTTPException(status_code=400, detail=f"☀️ In questa data c'è solo la lezione della mattina! {motivo}".strip())
+        else:
+            raise HTTPException(status_code=400, detail=f"⚠️ Prenotazioni chiuse per questa data: {motivo or 'palestra chiusa'}")
+
     # Check booking week limit: can only book current week, unlocks next week on SUNDAY at 9:00 AM Rome time
     now = now_rome()
     booking_date = datetime.strptime(data.data_lezione, "%Y-%m-%d")
@@ -8973,6 +8995,27 @@ async def startup_event():
             cache.invalidate("all_lessons")
         await db.migrations.insert_one({"nome": "power_funk_sabato", "eseguita_il": now_rome()})
         logger.info("[POWER FUNK] Lezione sabato 11:00 con Luca inserita, attiva dal 2027-01-09")
+
+    # Migrazione one-off: chiusure Natale/Capodanno/Epifania gestibili dal pannello admin
+    if not await db.migrations.find_one({"nome": "chiusure_feste_2027"}):
+        for d, tipo, motivo in [
+            ("2026-12-24", "solo_mattina", "Buona Vigilia! 🎅"),
+            ("2026-12-25", "chiuso", "Buon Natale! 🎄"),
+            ("2026-12-26", "chiuso", "Buone feste! 🎄"),
+            ("2026-12-31", "solo_mattina", "Buon Capodanno! 🥂"),
+            ("2027-01-01", "chiuso", "Buon Anno! Si riparte lunedì 4 gennaio 🎆"),
+            ("2027-01-02", "chiuso", "Buon Anno! Si riparte lunedì 4 gennaio 🎆"),
+            ("2027-01-05", "solo_mattina", "Buona Befana! 🧦"),
+            ("2027-01-06", "chiuso", "Epifania: si riparte giovedì 7 gennaio 💪"),
+        ]:
+            await db.blocked_dates.update_one(
+                {"data": d},
+                {"$setOnInsert": {"motivo": motivo, "tipo": tipo, "created_at": now_rome(), "created_by": "system"}},
+                upsert=True,
+            )
+        cache.invalidate_prefix("blocked_dates_")
+        await db.migrations.insert_one({"nome": "chiusure_feste_2027", "eseguita_il": now_rome()})
+        logger.info("[CHIUSURE] Chiusure feste 2026/27 inserite in blocked_dates")
 
     # Migrazione one-off: azzera prenotazioni della vecchia visita del 17/10 (nuova data 7/11)
     if not await db.migrations.find_one({"nome": "visita_reset_7nov"}):

@@ -31,7 +31,8 @@ import { GiochiSbloccatiPopup } from '../../src/components/GiochiSbloccatiPopup'
 import { VincitoriMesePopup } from '../../src/components/VincitoriMesePopup';
 import { QuotaDaSaldarePopup } from '../../src/components/QuotaDaSaldarePopup';
 import { NataleEventoPopup, NataleBanner } from '../../src/components/NataleEvento';
-import { Novita2027Popup, Novita2027Banner } from '../../src/components/Novita2027';
+import { Novita2027Popup, Novita2027Banner, PowerFunkCountdown } from '../../src/components/Novita2027';
+import { ChiusurePopup } from '../../src/components/ChiusureAvviso';
 import { FONTS, glow } from '../../src/theme';
 import { requestPopup, releasePopup } from '../../src/utils/popupQueue';
 import { CountUp } from '../../src/components/CountUp';
@@ -499,7 +500,7 @@ export default function HomeScreen() {
               notifs.push({
                 id: `blocked_${blocked.data}`,
                 type: 'warning',
-                message: `⚠️ ${giornoSettimana} ${blockedDate.getDate()}/${blockedDate.getMonth() + 1}: ${blocked.motivo}`,
+                message: `⚠️ ${giornoSettimana} ${blockedDate.getDate()}/${blockedDate.getMonth() + 1}: ${[blocked.tipo === 'solo_mattina' ? 'solo lezione della mattina' : 'chiuso', blocked.motivo].filter(Boolean).join(' · ')}`,
                 icon: 'alert-circle',
                 color: '#f59e0b'
               });
@@ -1118,6 +1119,7 @@ export default function HomeScreen() {
         {/* PROMO NUOVA LEZIONE TABATA */}
         {!isAdmin && <NataleBanner />}
         {!isAdmin && <Novita2027Banner />}
+        {!isAdmin && <PowerFunkCountdown />}
 
         {/* BANNER CERTIFICATO MEDICO (solo clienti senza certificato valido) */}
         <CertificatoBanner />
@@ -1136,6 +1138,9 @@ export default function HomeScreen() {
 
         {/* Novità 2027: Power Funk + Nutrizionista (una volta, solo clienti) */}
         {!isAdmin && <Novita2027Popup />}
+
+        {/* Avviso chiusure e orari ridotti (una volta per ogni nuova chiusura, solo clienti) */}
+        {!isAdmin && <ChiusurePopup />}
 
         {/* Visita medica - certificato non agonistico */}
         <VisitaMedicaBanner />

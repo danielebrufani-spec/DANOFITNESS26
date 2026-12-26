@@ -6,6 +6,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { COLORS } from '../../src/utils/constants';
 import { FONTS } from '../../src/theme';
 import { LessonScheduleManager } from '../../src/components/LessonScheduleManager';
+import { ChiusureManager } from '../../src/components/ChiusureManager';
 
 /**
  * Tab "Orari" — gestione orario settimanale (lezioni + attività).
@@ -43,6 +44,7 @@ export default function OrariScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <ChiusureManager />
         <LessonScheduleManager />
       </ScrollView>
     </SafeAreaView>

@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { apiService, Lesson, Booking, CertificatoInfo } from '../../src/services/api';
+import { apiService, Lesson, Booking, CertificatoInfo, BlockedDate } from '../../src/services/api';
 import { useAuth } from '../../src/context/AuthContext';
 import {
   COLORS,
@@ -33,12 +33,6 @@ import {
 import { FONTS } from '../../src/theme';
 import { PausaEstivaScreen, pausaEstivaInCorso, isDataInPausa } from '../../src/components/PausaEstiva';
 import { NataleLezioneCard } from '../../src/components/NataleEvento';
-
-// Chiusure festive (Natale, Capodanno, Epifania)
-const GIORNI_CHIUSI = ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-02', '2027-01-06'];
-const GIORNI_SOLO_MATTINA = ['2026-12-24', '2026-12-31', '2027-01-05'];
-const lezioneAperta = (dateStr: string, orario: string) =>
-  !GIORNI_CHIUSI.includes(dateStr) && (!GIORNI_SOLO_MATTINA.includes(dateStr) || orario < '12:00');
 
 // Get current booking week (Monday to Saturday)
 // Bookings for next week open ONLY on Sunday at 9:00 AM Rome time
@@ -169,6 +163,7 @@ export default function PrenotaScreen() {
   const [participants, setParticipants] = useState<{[key: string]: {nome: string}[]}>({});
   const [loadingParticipants, setLoadingParticipants] = useState<string | null>(null);
   const [cancelledLessons, setCancelledLessons] = useState<any[]>([]);
+  const [chiusure, setChiusure] = useState<BlockedDate[]>([]);
   const [certBlockInfo, setCertBlockInfo] = useState<CertificatoInfo | null>(null);
   
   // Animazioni
@@ -263,6 +258,13 @@ export default function PrenotaScreen() {
 
   const weekDates = getBookingWeek();
 
+  // Chiusure impostate dall'admin: giorno chiuso o solo lezioni della mattina
+  const chiusuraDel = (dateStr: string) => chiusure.find((c) => c.data === dateStr);
+  const lezioneAperta = (dateStr: string, orario: string) => {
+    const c = chiusuraDel(dateStr);
+    return !c || (c.tipo === 'solo_mattina' && orario < '12:00');
+  };
+
   // Find first available day (not closed)
   const findFirstAvailableDay = (lessonsList: Lesson[]) => {
     for (const date of weekDates) {
@@ -298,10 +300,12 @@ export default function PrenotaScreen() {
       if (showLoading && lessons.length === 0) {
         setLoading(true);
       }
-      const [lessonsRes, bookingsRes] = await Promise.all([
+      const [lessonsRes, bookingsRes, chiusureRes] = await Promise.all([
         apiService.getLessons(),
         apiService.getMyBookings(),
+        apiService.getBlockedDates().catch(() => ({ data: [] as BlockedDate[] })),
       ]);
+      setChiusure(chiusureRes.data);
       setLessons(lessonsRes.data);
       setMyBookings(bookingsRes.data);
       
@@ -622,6 +626,7 @@ export default function PrenotaScreen() {
   };
 
   const dayLessons = selectedDate ? getLessonsForDate(selectedDate) : [];
+  const chiusuraSel = selectedDate ? chiusuraDel(getDateString(selectedDate)) : undefined;
   dayLessons.sort((a, b) => a.orario.localeCompare(b.orario));
 
   // Get this week's bookings only
@@ -765,6 +770,15 @@ export default function PrenotaScreen() {
               <Text style={styles.passedBadgeText}>Passato</Text>
             </View>
           )}
+        </View>
+      )}
+
+      {chiusuraSel?.tipo === 'solo_mattina' && (
+        <View style={styles.chiusuraNote} testID="prenota-solo-mattina-note">
+          <Ionicons name="sunny" size={16} color="#FFB300" />
+          <Text style={styles.chiusuraNoteText}>
+            Solo lezione della mattina{chiusuraSel.motivo ? ` · ${chiusuraSel.motivo}` : ''}
+          </Text>
         </View>
       )}
 
@@ -936,7 +950,12 @@ export default function PrenotaScreen() {
         ) : selectedDate ? (
           <View style={styles.noLessonsContainer}>
             <Ionicons name="calendar-outline" size={48} color={COLORS.textSecondary} />
-            <Text style={styles.noLessonsText}>Nessuna lezione in questo giorno</Text>
+            <Text style={styles.noLessonsText} testID="prenota-no-lessons-text">
+              {chiusuraSel?.tipo === 'chiuso' ? 'Palestra chiusa' : 'Nessuna lezione in questo giorno'}
+            </Text>
+            {chiusuraSel?.motivo ? (
+              <Text style={styles.chiusuraMotivo} testID="prenota-chiusura-motivo">{chiusuraSel.motivo}</Text>
+            ) : null}
           </View>
         ) : null}
 
@@ -1479,6 +1498,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 48,
     gap: 12,
+  },
+  chiusuraNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,179,0,0.5)',
+    backgroundColor: 'rgba(255,179,0,0.1)',
+  },
+  chiusuraNoteText: {
+    flex: 1,
+    color: '#FFD98A',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  chiusuraMotivo: {
+    color: COLORS.text,
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 8,
+    paddingHorizontal: 24,
   },
   noLessonsText: {
     fontFamily: FONTS.bodySemi,
