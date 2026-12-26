@@ -1059,3 +1059,12 @@ TESTATO: curl (tie-break ok, set-prize→2026-11 senza toccare pubblicata, curre
 - Backend: ActivityType.POWER_FUNK aggiunto; migrazione one-off "power_funk_sabato" crea la lezione (sabato/11:00/power_funk/Luca, data_inizio 2027-01-09). Il sabato prima era vuoto: ora appare nel calendario dal 9/1.
 - Frontend: constants.ts → voce 'power_funk' (nome, icona, colore #FF9100, immagine funzionale) + COURSE_IMAGES. NUOVO Novita2027.tsx: Novita2027Popup (popupQueue 'novita-2027', localStorage 'novita2027_visto' = una volta sola) + Novita2027Banner sempre in Home + modal con scheda Luca (foto pubblica customer-assets dc6cd852d27bcd69_luca%20ubaldi.webp, presentazione, box orario) e scheda nutrizionista con bottone WhatsApp "CHIEDI AL MAESTRO" (wa.me 393395020625 precompilato). Montati in home.tsx solo !isAdmin.
 - TESTATO: migrazione ok (lezione power_funk sabato 11:00 dal 2027-01-09 via API), screenshot popup completo (scheda Luca + nutrizionista + wa btn + banner dietro).
+
+
+## CAPODANNO + EPIFANIA 2027: CHIUSURE PRENOTAZIONI (26 Dic 2026)
+- Richiesta: settimana 28/12-2/1 → lun/mar/mer regolari, gio 31/12 SOLO 08:30, ven 1/1 e sab 2/1 chiuso. Settimana 4-9/1 → lun 4 regolare, mar 5 solo lezione della mattina, mer 6 chiuso (Epifania), da gio 7 regolare, sab 9 prima lezione POWER FUNK con Luca attiva e prenotabile.
+- Backend POST /bookings: nuovi guard dopo quelli di Natale (31/12 orario != 08:30 → 400; 1-2/1 → 400; 5/1 orario >= 12:00 → 400; 6/1 → 400) con messaggi dedicati. Fix messaggio data_inizio ("parte dal gg/mm/aaaa", prima diceva sempre "venerdì").
+- Frontend prenota.tsx: chiusure centralizzate in GIORNI_CHIUSI / GIORNI_SOLO_MATTINA + helper lezioneAperta(dateStr, orario) (sostituisce i confronti hardcoded di Natale). Per nuove chiusure basta aggiungere la data alle due liste + guard backend.
+- Power Funk: nessuna modifica necessaria, data_inizio 2027-01-09 → appare sab 9/1 e si prenota da domenica 3/1 ore 9:00 (apertura settimana).
+- TESTATO: curl (tutti i blocchi ✓), create_booking con orario simulato dom 27/12 e dom 3/1 (lezioni regolari + 31/12 08:30 + 5/1 08:30 + Power Funk 9/1 PRENOTATE ✓, blocchi ✓, dati test puliti), Playwright con orologio browser simulato sulle due settimane (gio 31 solo 08:30, ven 1/sab 2/mer 6 "nessuna lezione", mar 5 solo 08:30, sab 9 Power Funk Coach Luca ✓).
+- NOTA: il deploy live va fatto PRIMA di domenica 27/12 ore 9:00 (apertura prenotazioni settimana successiva).

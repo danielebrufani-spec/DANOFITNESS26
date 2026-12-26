@@ -2082,7 +2082,7 @@ async def create_booking(data: BookingCreate, current_user: dict = Depends(get_c
         di = lesson["data_inizio"]
         raise HTTPException(
             status_code=400,
-            detail=f"Questa lezione parte da venerdì {di[8:10]}/{di[5:7]}/{di[0:4]}! Ci vediamo lì 💪"
+            detail=f"Questa lezione parte dal {di[8:10]}/{di[5:7]}/{di[0:4]}! Ci vediamo lì 💪"
         )
 
     # PAUSA ESTIVA 2026: nessuna prenotazione dal 29/08 al 06/09 compresi
@@ -2097,6 +2097,16 @@ async def create_booking(data: BookingCreate, current_user: dict = Depends(get_c
         raise HTTPException(status_code=400, detail="🎄 Giovedì 24 dicembre c'è solo la lezione delle 8:30! Buona Vigilia! 🎅")
     if data.data_lezione in ("2026-12-25", "2026-12-26"):
         raise HTTPException(status_code=400, detail="🎄 Palestra chiusa per le feste! Ci vediamo domenica 27 alla lezione speciale di Natale 💪🎅")
+
+    # CAPODANNO/EPIFANIA 2027: gio 31/12 solo 08:30, ven 1 e sab 2 chiuso, mar 5 solo mattina, mer 6 chiuso
+    if data.data_lezione == "2026-12-31" and lesson.get("orario") != "08:30":
+        raise HTTPException(status_code=400, detail="🥂 Giovedì 31 dicembre c'è solo la lezione delle 8:30! Buon Capodanno! 🎆")
+    if data.data_lezione in ("2027-01-01", "2027-01-02"):
+        raise HTTPException(status_code=400, detail="🎆 Palestra chiusa per le feste! Si riparte lunedì 4 gennaio. Buon Anno! 💪")
+    if data.data_lezione == "2027-01-05" and lesson.get("orario", "") >= "12:00":
+        raise HTTPException(status_code=400, detail="🧦 Martedì 5 gennaio c'è solo la lezione della mattina! Buona Befana!")
+    if data.data_lezione == "2027-01-06":
+        raise HTTPException(status_code=400, detail="🧦 Palestra chiusa per l'Epifania! Si riparte giovedì 7 gennaio 💪")
     
     # CHECK CERTIFICATO MEDICO: blocco prenotazioni dopo 30gg di tolleranza
     _cert = await db.medical_certificates.find_one({"user_id": user_id})

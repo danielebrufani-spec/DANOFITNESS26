@@ -34,6 +34,12 @@ import { FONTS } from '../../src/theme';
 import { PausaEstivaScreen, pausaEstivaInCorso, isDataInPausa } from '../../src/components/PausaEstiva';
 import { NataleLezioneCard } from '../../src/components/NataleEvento';
 
+// Chiusure festive (Natale, Capodanno, Epifania)
+const GIORNI_CHIUSI = ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-02', '2027-01-06'];
+const GIORNI_SOLO_MATTINA = ['2026-12-24', '2026-12-31', '2027-01-05'];
+const lezioneAperta = (dateStr: string, orario: string) =>
+  !GIORNI_CHIUSI.includes(dateStr) && (!GIORNI_SOLO_MATTINA.includes(dateStr) || orario < '12:00');
+
 // Get current booking week (Monday to Saturday)
 // Bookings for next week open ONLY on Sunday at 9:00 AM Rome time
 const getBookingWeek = () => {
@@ -264,8 +270,7 @@ export default function PrenotaScreen() {
       const dateStr = getDateString(date);
       const dayLessons = lessonsList.filter(
         l => l.giorno === dayName && (!l.data_specifica || l.data_specifica === dateStr) && (!l.data_inizio || dateStr >= l.data_inizio)
-          && dateStr !== '2026-12-25' && dateStr !== '2026-12-26'
-          && (dateStr !== '2026-12-24' || l.orario === '08:30')
+          && lezioneAperta(dateStr, l.orario)
       );
       if (!isDayClosed(date, dayLessons)) {
         return date;
@@ -383,12 +388,10 @@ export default function PrenotaScreen() {
     const dateString = getDateString(date);
     // Nessuna lezione nei giorni di pausa estiva
     if (isDataInPausa(dateString)) return [];
-    // CHIUSURE NATALIZIE: 25-26/12 chiuso, 24/12 solo lezione 08:30
-    if (dateString === '2026-12-25' || dateString === '2026-12-26') return [];
     // Include lezioni ricorrenti del giorno + lezioni UNA TANTUM solo nella loro data specifica
     return lessons.filter(
       (lesson) => lesson.giorno === dayName && (!lesson.data_specifica || lesson.data_specifica === dateString) && (!lesson.data_inizio || dateString >= lesson.data_inizio)
-        && (dateString !== '2026-12-24' || lesson.orario === '08:30')
+        && lezioneAperta(dateString, lesson.orario)
     );
   };
 
