@@ -1,0 +1,24 @@
+{
+  "summary": "Frontend-only end-to-end test of the 3 new features (ChiusurePopup client, PowerFunkCountdown, ChiusureManager admin) using Playwright with page.clock simulation. All scenarios in the review request passed cleanly. Backend test endpoints hit directly (block-date / unblock-date, login) and DB cleanup done.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ChiusurePopup usa Date.now() (orologio reale) per il filtro dei 30 giorni: va bene in produzione, ma non e' simulabile da page.clock se qualcuno volesse testare un oggi 'futuro'. Non impatta l'MVP.",
+    "In ChiusureManager.rimuovi() si usa window.confirm: funziona su web ma non su mobile nativo (fallback: nessuna conferma). Accettabile dato che il pannello e' web-admin.",
+    "BlockedDate cache di 60s sul backend GET /api/blocked-dates: invalidata correttamente su block/unblock (verificato: popup riappare subito). Nessuna azione."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (fuori scope)", "frontend": "100%"},
+  "test_credentials": "Admin danielebrufani@gmail.com / Mariavittoria23, Client testclient_kpi@test.com / Test123456",
+  "seed_data_creation": "Creati 3 booking di test (data_lezione 2027-03-09, orari 08:30/17:30/20:15, _test_chiusure:true) direttamente in MongoDB per verificare il flusso di conferma. Creata/rimossa chiusura di test 2027-01-20 via API admin (per test popup-riapparizione). Creata/rimossa chiusura 2027-03-10 via UI (test base). Creata/rimossa chiusura 2027-03-09 via UI (flusso conferma). Tutti i dati di test sono stati cancellati a fine run: db.bookings {_test_chiusure:true} = 0, db.bookings_annullate {_test_chiusure:true} = 0, 2027-03-09 e 2027-03-10 e 2027-01-20 unblocked.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Risultati puntuali: (1) Popup ORARI DELLE FESTE compare in coda popupQueue, elenca le 6 chiusure dei prossimi 30 giorni con i testid chiusure-riga-YYYY-MM-DD giusti, HO CAPITO salva localStorage 'chiusure_viste' con tutte le chiavi data|tipo. (2) Dopo reload lo stesso localStorage impedisce la riapparizione (verificato). (3) Dopo POST /api/admin/block-date 2027-01-20 e reload con localStorage pre-popolato, il popup riappare e include la riga 2027-01-20; cleanup OK. (4) PowerFunkCountdown: oggi 26/12/2026 10:00 -> 14 GIORNI 00 ORE 59 MIN (il brief diceva ~13 ma 26/12 10:00 -> 9/1 11:00 = 14gg+1h, corretto); con page.clock.set_fixed_time(2027,1,9,12,0) la card scompare (count=0). Sottotitolo 'Sabato 9 gennaio · ore 11:00 · si prenota dal calendario come tutte le altre' presente, nessun bottone prenota. Banner NOVITA 2027 rimane sopra il countdown (count=1). (5) Prenota tab (clock 28/12/2026 07:00): settimana 28/12-02/01, GIO 31 mostra solo 08:30 + data-testid='prenota-solo-mattina-note', VEN 1 e SAB 2 mostrano 'prenota-no-lessons-text' + 'prenota-chiusura-motivo' con i motivi corretti, MER 30 mostra 13:15 e 20:15. (clock 04/01/2027 07:00): MAR 5 solo 08:30 + nota, MER 6 chiuso con motivo 'Epifania: si riparte giovedì 7 gennaio', GIO 7 ha 08:30/17:30/20:15, SAB 9 mostra POWER FUNK 11:00 Coach Luca. I bottoni cliente mostrano 'BLOCCATO' (atteso: certificato mancante). (6) Admin /orari: data-testid='chiusure-manager' presente, bottone NUOVA LEZIONE del LessonScheduleManager presente sotto; le 6 chiusure reali appaiono come chiusure-item-YYYY-MM-DD. AGGIUNGI senza data mostra chiusure-errore 'Scegli una data'. Aggiunta 2027-03-10 solo_mattina 'Test chiusura' -> appare in lista con testo 'Solo mattina · Test chiusura' e form svuotato. Riaggiunta stessa data con tipo 'Chiuso tutto il giorno' aggiorna in-place (count=1, non duplicata). Cestino con page.on('dialog') accettato -> voce rimossa. (7) Conferma: 2027-03-09 con 3 booking inseriti, tipo solo_mattina -> conferma-box mostra 'Ci sono 2 prenotazioni' con elenco '17:30 Test Client · 20:15 Test Client' (correttamente esclude l'08:30), e la chiusura NON viene creata. INDIETRO chiude il box. ANNULLA PRENOTAZIONI E CHIUDI crea la chiusura (verificata via GET /api/blocked-dates) e sposta solo i 2 booking pomeridiani in db.bookings_annullate con annullata_il e annullata_per valorizzati; il booking delle 08:30 resta in db.bookings. Nessun errore JS legato ai nuovi componenti (solo warning deprecations noti su shadow*/textShadow*/expo-av/useNativeDriver). TUTTO VERDE.",
+  "rca of the issue": "N/A - nessun bug trovato"
+}
